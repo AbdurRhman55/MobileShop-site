@@ -35,7 +35,7 @@ foreach ($items as $item) {
 }
 
 $total = $subtotal + $shipping;
-$freeThreshold = 5000.0;
+$freeThreshold = 50000.0;
 ?>
 <div class="shell pb-16 pt-5">
     <nav aria-label="Breadcrumb" class="text-sm text-ink-muted">
