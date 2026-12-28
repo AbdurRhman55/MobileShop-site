@@ -27,6 +27,28 @@
         try { localStorage.setItem(CONSENT_KEY, value); } catch (e) { /* ignore */ }
     }
 
+    // gtag() queue helper shared by GA4 and GTM consent mode.
+    function ensureGtag() {
+        window.dataLayer = window.dataLayer || [];
+        if (typeof window.gtag !== 'function') {
+            window.gtag = function () { window.dataLayer.push(arguments); };
+        }
+        return window.gtag;
+    }
+
+    var consentModeInitialized = false;
+    function initConsentMode() {
+        if (consentModeInitialized) return;
+        consentModeInitialized = true;
+        // Consent mode: analytics allowed only after consent; ads stay denied.
+        ensureGtag()('consent', 'default', {
+            ad_storage: 'denied',
+            ad_user_data: 'denied',
+            ad_personalization: 'denied',
+            analytics_storage: 'granted'
+        });
+    }
+
     // Load GA4 (gtag.js) once consent is granted (or not required).
     var analyticsLoaded = false;
     function loadAnalytics() {
@@ -34,35 +56,49 @@
         if (!CFG.ga4) return;
         analyticsLoaded = true;
 
+        initConsentMode();
+        var gtag = ensureGtag();
+        gtag('js', new Date());
+        gtag('config', CFG.ga4, { send_page_view: true });
+
         var s = document.createElement('script');
         s.async = true;
         s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(CFG.ga4);
         document.head.appendChild(s);
+    }
 
+    // Load GTM container once consent is granted (or not required).
+    var gtmLoaded = false;
+    function loadGtm() {
+        if (gtmLoaded) return;
+        if (!CFG.gtm) return;
+        gtmLoaded = true;
+
+        initConsentMode();
         window.dataLayer = window.dataLayer || [];
-        function gtag() { window.dataLayer.push(arguments); }
-        window.gtag = gtag;
-        gtag('js', new Date());
-        // Consent mode: default denied, updated to granted (cookieless pings off when declined).
-        gtag('consent', 'default', {
-            ad_storage: 'denied',
-            ad_user_data: 'denied',
-            ad_personalization: 'denied',
-            analytics_storage: 'granted'
-        });
-        gtag('config', CFG.ga4, { send_page_view: true });
+        window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(CFG.gtm);
+        document.head.appendChild(s);
+    }
+
+    function loadTagging() {
+        loadAnalytics();
+        loadGtm();
     }
 
     function initConsent() {
         var banner = document.getElementById('consent-banner');
         if (!CFG.consentRequired) {
-            loadAnalytics();
+            loadTagging();
             if (banner) banner.remove();
             return;
         }
         var stored = getConsent();
         if (stored === 'granted') {
-            loadAnalytics();
+            loadTagging();
             if (banner) banner.remove();
             return;
         }
@@ -75,7 +111,7 @@
             banner.classList.remove('hidden');
             document.getElementById('consent-accept').addEventListener('click', function () {
                 setConsent('granted');
-                loadAnalytics();
+                loadTagging();
                 banner.remove();
             });
             document.getElementById('consent-decline').addEventListener('click', function () {
@@ -87,10 +123,24 @@
 
     /* ------------------------------------------------------------- events -- */
 
-    // Fire a GA4 event only if analytics is loaded (i.e. consent granted).
+    // Fire an analytics event only if tagging loaded (i.e. consent granted).
+    // Always sent as a gtag event for direct GA4; also pushed as a GTM-style
+    // dataLayer event (with ecommerce payload) when a GTM container is set.
     function track(name, params) {
+        params = params || {};
         if (typeof window.gtag === 'function') {
-            window.gtag('event', name, params || {});
+            window.gtag('event', name, params);
+        }
+        if (CFG.gtm) {
+            window.dataLayer = window.dataLayer || [];
+            window.dataLayer.push({ ecommerce: null });
+            var ecommerce = {};
+            for (var k in params) {
+                if (Object.prototype.hasOwnProperty.call(params, k)) {
+                    ecommerce[k] = params[k];
+                }
+            }
+            window.dataLayer.push({ event: name, ecommerce: ecommerce });
         }
     }
 

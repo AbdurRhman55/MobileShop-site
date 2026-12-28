@@ -117,7 +117,7 @@ This is deliberate and tested: a request with a poisoned
    `abc123def456...`.
 3. In the app: **SEO → Settings → Google Search Console verification** → paste
    the token. It is emitted as
-   `<meta name="google-site-content" content="…">` on every storefront page.
+   `<meta name="google-site-verification" content="…">` on every storefront page.
 4. **Immediately flip `robots_index_site` to "Indexing enabled"** (SEO →
    Settings) if you had it off for staging. With it off, the site serves
    `noindex,nofollow,noarchive` on every page *and* `Disallow: /` in robots.txt.
