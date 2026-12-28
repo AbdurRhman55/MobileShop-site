@@ -158,9 +158,10 @@ final class SitemapGenerator
                     . self::indexableClause('filter', 'f')
                 );
             case 'blog_posts':
-                return (int) Database::fetchColumn(
+                $posts = (int) Database::fetchColumn(
                     "SELECT COUNT(*) FROM blog_posts b WHERE b.status = 'published'" . self::indexableClause('blog', 'b')
                 );
+                return $posts + (self::blogIndexIndexable() ? 1 : 0);
             default:
                 return 0;
         }
@@ -250,18 +251,48 @@ final class SitemapGenerator
                 if (!SeoSettings::blogEnabled()) {
                     return [];
                 }
+                $urls = [];
+                if (self::blogIndexIndexable()) {
+                    $blogLastmod = (string) Database::fetchColumn(
+                        "SELECT GREATEST(
+                            COALESCE((SELECT MAX(updated_at) FROM blog_posts WHERE status = 'published'), '1970-01-01'),
+                            COALESCE((SELECT MAX(updated_at) FROM seo_meta WHERE entity_type = 'blog' AND entity_id = 0), '1970-01-01')
+                        )"
+                    );
+                    $urls[] = [
+                        'loc'        => Url::absolute('/blog'),
+                        'lastmod'    => date('c', strtotime($blogLastmod !== '' ? $blogLastmod : '1970-01-01')),
+                        'changefreq' => 'weekly',
+                        'priority'   => 0.7,
+                    ];
+                }
                 $rows = Database::fetchAll(
                     "SELECT b.slug, b.updated_at FROM blog_posts b WHERE b.status = 'published'"
                     . self::indexableClause('blog', 'b') . ' ORDER BY b.published_at DESC'
                 );
-                return array_map(static fn(array $r) => [
-                    'loc'     => Url::absolute('/blog/' . $r['slug']),
-                    'lastmod' => date('c', strtotime($r['updated_at'])),
-                    'changefreq' => 'monthly',
-                    'priority' => 0.6,
-                ], $rows);
+                foreach ($rows as $r) {
+                    $urls[] = [
+                        'loc'        => Url::absolute('/blog/' . $r['slug']),
+                        'lastmod'    => date('c', strtotime($r['updated_at'])),
+                        'changefreq' => 'monthly',
+                        'priority'   => 0.6,
+                    ];
+                }
+                return $urls;
         }
         return [];
+    }
+
+    /** The /blog index is indexable unless it is explicitly marked noindex. */
+    private static function blogIndexIndexable(): bool
+    {
+        if (!SeoSettings::blogEnabled()) {
+            return false;
+        }
+        $robots = (string) Database::fetchColumn(
+            "SELECT robots FROM seo_meta WHERE entity_type = 'blog' AND entity_id = 0"
+        );
+        return stripos($robots, 'noindex') === false;
     }
 
     /**
@@ -318,7 +349,7 @@ final class SitemapGenerator
             $parts[] = "$t:$max:$cnt";
         }
         $parts[] = 'seo_meta:' . self::seoMetaFingerprint();
-        if ($section === 'home') {
+        if ($section === 'home' || $section === 'blog') {
             $parts[] = 'settings:' . self::settingsFingerprint();
         }
         return implode('|', $parts);
