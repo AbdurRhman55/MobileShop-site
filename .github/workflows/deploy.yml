@@ -83,24 +83,57 @@ jobs:
           SSH_PORT="${SSH_PORT:-65002}"
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+          echo "Checking TCP reachability of ${SSH_HOST}:${SSH_PORT}..."
+          if ! timeout 20 bash -c "exec 3<>/dev/tcp/${SSH_HOST}/${SSH_PORT}" 2>/tmp/tcp.err; then
+            echo "::warning::TCP check failed: $(cat /tmp/tcp.err)"
+          else
+            echo "TCP reachable."
+          fi
+
+          echo "Fetching SSH host key..."
+          if ! ssh-keyscan -T 20 -p "$SSH_PORT" -H "$SSH_HOST" > /tmp/hostkeys 2>/tmp/keyscan.err; then
+            echo "::error::ssh-keyscan failed for ${SSH_HOST}:${SSH_PORT}"
+            cat /tmp/keyscan.err
+            exit 1
+          fi
+          if [ ! -s /tmp/hostkeys ]; then
+            echo "::error::ssh-keyscan returned no host keys"
+            cat /tmp/keyscan.err
+            exit 1
+          fi
+          cat /tmp/hostkeys >> ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
+          echo "Host key saved ($(wc -l < /tmp/hostkeys) lines)."
 
           if [ -n "$SSH_PRIVATE_KEY" ]; then
             printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
             chmod 600 ~/.ssh/id_deploy
-            SSH_CMD=(ssh -i "$HOME/.ssh/id_deploy" -p "$SSH_PORT" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes)
-            RSYNC_RSH="ssh -i $HOME/.ssh/id_deploy -p $SSH_PORT -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+            if ! ssh-keygen -y -f ~/.ssh/id_deploy > /dev/null 2>/tmp/key.err; then
+              echo "::error::HOSTINGER_SSH_PRIVATE_KEY is not a valid private key"
+              cat /tmp/key.err
+              exit 1
+            fi
+            echo "Private key valid."
+            SSH_OPTS=(-i "$HOME/.ssh/id_deploy" -p "$SSH_PORT" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20)
+            SSH_CMD=(ssh "${SSH_OPTS[@]}")
+            RSYNC_RSH="ssh ${SSH_OPTS[*]}"
           elif [ -n "$SSH_PASSWORD" ]; then
             sudo apt-get update -qq
             sudo apt-get install -y -qq sshpass rsync
             export SSHPASS="$SSH_PASSWORD"
-            SSH_CMD=(sshpass -e ssh -p "$SSH_PORT" -o StrictHostKeyChecking=yes)
-            RSYNC_RSH="sshpass -e ssh -p $SSH_PORT -o StrictHostKeyChecking=yes"
+            SSH_CMD=(sshpass -e ssh -p "$SSH_PORT" -o StrictHostKeyChecking=yes -o ConnectTimeout=20)
+            RSYNC_RSH="sshpass -e ssh -p $SSH_PORT -o StrictHostKeyChecking=yes -o ConnectTimeout=20"
           else
             echo "::error::Set HOSTINGER_SSH_PRIVATE_KEY (recommended) or HOSTINGER_SSH_PASSWORD."
             exit 1
           fi
+
+          echo "Testing SSH authentication..."
+          "${SSH_CMD[@]}" "$SSH_USER@$SSH_HOST" "echo SSH_AUTH_OK; hostname" || {
+            echo "::error::SSH authentication failed for ${SSH_USER}@${SSH_HOST}"
+            exit 1
+          }
 
           "${SSH_CMD[@]}" "$SSH_USER@$SSH_HOST" \
             "mkdir -p '$REMOTE_PATH/uploads/payments' '$REMOTE_PATH/storage/cache' '$REMOTE_PATH/storage/logs' '$REMOTE_PATH/storage/backups'"
