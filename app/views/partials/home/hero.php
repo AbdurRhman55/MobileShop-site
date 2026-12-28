@@ -109,10 +109,10 @@ $intervalMs  = 6000;
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
                                      class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
                             </a>
-                            <a href="/deals"
+                            <a href="/category/samsung-phones"
                                class="btn btn-lg border border-white/25 bg-navy-950/45 text-white backdrop-blur-md hover:bg-white/20">
                                 <svg viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4 text-gold-300"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>
-                                Today's deals
+                                Shop Samsung
                             </a>
                         </div>
                         <?php endif; ?>
@@ -152,13 +152,13 @@ $intervalMs  = 6000;
                                     </a>
                                 </li>
                                 <li>
-                                    <a href="/category/used-phones" class="group flex items-center gap-3 py-3 text-white">
+                                    <a href="/category/infinix-phones" class="group flex items-center gap-3 py-3 text-white">
                                         <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/15 text-jade-300">
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4.5 w-4.5" style="width:1.1rem;height:1.1rem"><path d="M20 6L9 17l-5-5"/></svg>
                                         </span>
                                         <span class="min-w-0 flex-1">
-                                            <span class="block text-[14px] font-bold">Certified used</span>
-                                            <span class="block text-[12px] text-white/55">Checked &amp; warranted</span>
+                                            <span class="block text-[14px] font-bold">Infinix phones</span>
+                                            <span class="block text-[12px] text-white/55">Hot, Note, Smart &amp; GT</span>
                                         </span>
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="h-4 w-4 shrink-0 text-white/40 transition-transform group-hover:translate-x-0.5 group-hover:text-white"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
                                     </a>

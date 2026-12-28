@@ -70,6 +70,22 @@ final class ProductController extends BaseController
                 }
             }
         }
+        // No explicit choice (or an unknown id): default to the list-price
+        // variant (delta = 0, else the first) so the colour chip, the select,
+        // the hidden variant_id and the featured gallery photo all agree on
+        // load — colour chips are the mobile selector and always show one
+        // colour as selected, the way other stores do it.
+        if ($selectedVariant === null && $variants !== []) {
+            foreach ($variants as $v) {
+                if ((float) $v['price_delta'] === 0.0) {
+                    $selectedVariant = $v;
+                    break;
+                }
+            }
+            if ($selectedVariant === null) {
+                $selectedVariant = $variants[0];
+            }
+        }
 
         $images = Product::images((int) $product['id']);
         $specs  = Product::specs((int) $product['id']);

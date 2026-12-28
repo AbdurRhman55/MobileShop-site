@@ -8,9 +8,17 @@ config/.env
 /public/assets/css/app.css
 /public/assets/css/app.css.map
 
-# Runtime caches
+# Runtime caches & backups
 /storage/cache/*
 !/storage/cache/.gitkeep
+/storage/logs/*
+/storage/backups/*
+
+# Private customer uploads
+/public/uploads/payments/*
+
+# Local deploy bundle
+/deploy-dist/
 
 # OS / editor noise
 Thumbs.db

@@ -1,17 +1,26 @@
-# Lala Mobiles — Apache rewrite rules (Laragon / Apache / shared hosting)
+# Lala Mobiles — Apache rewrite rules (Hostinger / shared hosting)
+Options -Indexes
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # Serve existing files and directories directly (assets, robots.txt served by app, etc.)
+    # --- Never expose application internals (project sits in the doc root) ---
+    RewriteRule ^(app|config|storage|bin|database|docs|resources)(/|$) - [F,L]
+    RewriteRule ^(routes\.php|README\.md|package(-lock)?\.json|tailwind\.config\.js|.*\.(sql|log|lock|yml|yaml|ini|bak))$ - [F,L]
+
+    # --- Payment screenshots are private: only /order/{id}/proof streams them ---
+    RewriteRule ^uploads/payments/ - [F,L]
+
+    # --- Serve existing files and directories directly (assets, uploads) ---
     RewriteCond %{REQUEST_FILENAME} -f [OR]
     RewriteCond %{REQUEST_FILENAME} -d
     RewriteRule ^ - [L]
 
-    # Everything else goes through the front controller
+    # --- Everything else goes through the front controller ---
     RewriteRule ^ index.php [L]
 </IfModule>
 
-# Security: never serve dotfiles
+# Security: never serve dotfiles (.env, .htaccess, …)
 <FilesMatch "^\.">
     Require all denied
 </FilesMatch>

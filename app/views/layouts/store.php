@@ -104,7 +104,7 @@ see MetaResolver::sanitizedCustomHead */ ?>
 // Cache-bust the compiled CSS/JS with the file mtime so a rebuild is picked
 // up immediately instead of being served from a stale browser cache.
 $assetVer = static function (string $rel): string {
-    $file = BASE_PATH . '/public' . $rel;
+    $file = public_path($rel);
     return is_file($file) ? (string) filemtime($file) : '1';
 };
 ?>
@@ -180,11 +180,11 @@ window.LALA_UI = {
     ?>
 
     <!-- Floating WhatsApp Quick Connect Button (Icon only) -->
-    <aside class="fixed bottom-6 right-6 z-[85]" aria-label="WhatsApp Support">
+    <aside class="fixed bottom-5 right-4 z-40 sm:bottom-6 sm:right-6" aria-label="WhatsApp Support">
         <a href="https://wa.me/923005970504?text=Salam%20Lala%20Mobiles!%20I%20have%20an%20inquiry."
            target="_blank" rel="noopener noreferrer"
            class="group relative grid h-14 w-14 place-items-center rounded-full bg-[#25D366] text-white shadow-2xl transition-all duration-300 hover:scale-110 hover:bg-[#20ba59] hover:shadow-emerald-500/40"
-           title="WhatsApp Chat (+92 300 5970504)"
+           title="Chat on WhatsApp"
            aria-label="Chat on WhatsApp">
             <svg viewBox="0 0 24 24" fill="currentColor" class="h-8 w-8"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm.01 1.67c4.54 0 8.24 3.7 8.24 8.24 0 2.2-.86 4.27-2.42 5.82-1.55 1.56-3.62 2.42-5.82 2.42-1.42 0-2.81-.37-4.04-1.08l-.29-.17-3.01.79.8-2.93-.19-.3a8.21 8.21 0 0 1-1.26-4.31c0-4.54 3.7-8.24 8.24-8.24zm4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.4-1.76-.15-.25-.02-.39.11-.51.11-.11.25-.29.38-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.43.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.08.15-1.18-.06-.1-.23-.17-.48-.29z"/></svg>
             <span class="absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5">
@@ -207,10 +207,10 @@ window.LALA_UI = {
     <?php if ( !empty( $consentRequired ) ): ?>
     <!-- Consent banner: analytics only load after an explicit choice. -->
     <div id = 'consent-banner' class = 'fixed bottom-0 inset-x-0 z-50 hidden border-t border-line bg-white shadow-soft' role = 'dialog' aria-live = 'polite' aria-label = 'Cookie consent'>
-    <div class = 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between'>
-    <p class = 'text-sm text-ink-muted'>We use optional analytics cookies to understand how the site is used. You can accept or continue without them.</p>
+    <div class = 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-4 flex flex-col sm:flex-row gap-1.5 sm:gap-3 sm:items-center sm:justify-between'>
+    <p class = 'text-[12px] leading-snug text-ink-muted sm:text-sm'>We use analytics cookies to improve your shopping experience.</p>
     <div class = 'flex gap-2 shrink-0'>
-    <button id = 'consent-decline' class = 'px-4 py-2 text-sm rounded-lg border border-line hover:bg-surface-sunken'>Decline</button>
+    <button id = 'consent-decline' class = 'px-3 py-1.5 text-[12.5px] sm:px-4 sm:py-2 sm:text-sm rounded-lg border border-line hover:bg-surface-sunken'>Decline</button>
     <button id = 'consent-accept' class = 'btn btn-dark btn-sm'>Accept analytics</button>
     </div>
     </div>

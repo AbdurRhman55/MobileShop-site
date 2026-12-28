@@ -44,7 +44,7 @@ $old        = $old ?? [];
                     </ul>
                 </div>
 
-                <p class="text-[11.5px] text-white/50">Secure customer area · Lala Mobiles, Rawalpindi</p>
+                <p class="text-[11.5px] text-white/50">Secure customer area · Lala Mobiles, Peshawar</p>
             </div>
         </aside>
 

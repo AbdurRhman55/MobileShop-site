@@ -8,7 +8,6 @@
 $pay        = $payment;
 $methodKey  = $pay['method'];
 $instructions = \App\Models\Payment::instructions((string) $order['payment_method']);
-$bank       = \App\Models\Payment::bankDetails();
 $meta       = \App\Models\Order::statusMeta((string) $order['status']);
 $payMeta    = $pay['meta'];
 $canReport  = in_array($methodKey, ['bank_transfer', 'wallet'], true)
@@ -97,19 +96,19 @@ $reported   = !empty($pay['reported']);
                 <dl class="mt-4 space-y-2.5 text-[13.5px]">
                     <div class="flex justify-between"><dt class="text-ink-muted">Method</dt><dd class="font-semibold text-ink"><?= e($pay['method_label']) ?></dd></div>
                     <?php if ($pay['reference'] !== ''): ?><div class="flex justify-between gap-3"><dt class="text-ink-muted">Reference</dt><dd class="break-all font-mono text-[12.5px] font-bold text-ink"><?= e($pay['reference']) ?></dd></div><?php endif; ?>
-                    <?php if (!empty($order['payment_screenshot'])): ?><div class="flex justify-between items-center gap-3"><dt class="text-ink-muted">Payment proof</dt><dd><a href="<?= e($order['payment_screenshot']) ?>" target="_blank" rel="noopener noreferrer" class="font-bold text-electric-700 hover:underline">View Screenshot &nearr;</a></dd></div><?php endif; ?>
+                    <?php if (!empty($order['payment_screenshot'])): ?><div class="flex justify-between items-center gap-3"><dt class="text-ink-muted">Payment proof</dt><dd><a href="/order/<?= (int) $order['id'] ?>/proof" target="_blank" rel="noopener noreferrer" class="font-bold text-electric-700 hover:underline">View Screenshot &nearr;</a></dd></div><?php endif; ?>
                     <?php if ($reported): ?><div class="flex justify-between"><dt class="text-ink-muted">Reported</dt><dd class="font-semibold"><?= e(date('d M Y, H:i', strtotime((string) $order['payment_reported_at']))) ?></dd></div><?php endif; ?>
                     <?php if ($pay['paid_at'] !== null): ?><div class="flex justify-between"><dt class="text-ink-muted">Paid / verified</dt><dd class="font-semibold"><?= e(date('d M Y, H:i', strtotime((string) $pay['paid_at']))) ?></dd></div><?php endif; ?>
                 </dl>
 
                 <?php
-                $waAccMsg = rawurlencode("Salam Lala Mobiles! Regarding Order #{$order['reference']} for " . price((float)$order['total']) . ". Customer: {$order['customer_name']}. Here is my payment verification / query.");
+                $waAccMsg = rawurlencode(\App\Models\Order::whatsAppMessage($order, $items, 'proof'));
                 $waAccUrl = "https://wa.me/923005970504?text={$waAccMsg}";
                 ?>
                 <a href="<?= e($waAccUrl) ?>" target="_blank" rel="noopener noreferrer"
                    class="mt-3.5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-[13px] font-extrabold text-white shadow-sm hover:bg-[#20ba59]">
                     <svg viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm.01 1.67c4.54 0 8.24 3.7 8.24 8.24 0 2.2-.86 4.27-2.42 5.82-1.55 1.56-3.62 2.42-5.82 2.42-1.42 0-2.81-.37-4.04-1.08l-.29-.17-3.01.79.8-2.93-.19-.3a8.21 8.21 0 0 1-1.26-4.31c0-4.54 3.7-8.24 8.24-8.24zm4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.4-1.76-.15-.25-.02-.39.11-.51.11-.11.25-.29.38-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.43.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.08.15-1.18-.06-.1-.23-.17-.48-.29z"/></svg>
-                    Send Proof on WhatsApp (+92 300 5970504)
+                    Send Proof on WhatsApp
                 </a>
 
                 <?php if ($pay['status'] === 'pending'): ?>
@@ -118,20 +117,14 @@ $reported   = !empty($pay['reported']);
                     <ul class="mt-2 space-y-2 text-[12.5px] leading-relaxed text-ink">
                         <?php foreach ($instructions['lines'] as $line): ?><li class="flex gap-2"><span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-electric-600"></span><span><?= e($line) ?></span></li><?php endforeach; ?>
                     </ul>
-                    <?php if ($methodKey === 'bank_transfer' && $bank['bank'] !== '' && $bank['account'] !== ''): ?>
-                    <dl class="mt-3 space-y-1.5 border-t border-line pt-2.5 text-[12px]">
-                        <div class="flex justify-between"><dt class="text-ink-muted">Bank</dt><dd class="font-semibold"><?= e($bank['bank']) ?></dd></div>
-                        <div class="flex justify-between"><dt class="text-ink-muted">Title</dt><dd class="font-semibold"><?= e($bank['title']) ?></dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-ink-muted">Account</dt><dd class="break-all font-mono font-bold"><?= e($bank['account']) ?></dd></div>
-                    </dl>
-                    <?php elseif ($methodKey === 'wallet' && $bank['wallet'] !== ''): ?>
-                    <p class="mt-3 border-t border-line pt-2.5 text-center"><span class="text-[11px] text-ink-muted">Wallet</span><br><span class="font-mono text-[14px] font-extrabold"><?= e($bank['wallet']) ?></span></p>
-                    <?php endif; ?>
+                    <p class="mt-3 border-t border-line pt-2.5 text-[12px] text-ink-muted">
+                        The official bank account details are shared in our WhatsApp chat — tap the green button above.
+                    </p>
                 </div>
                 <?php endif; ?>
 
                 <?php if ($canReport): ?>
-                <form method="post" action="/account/orders/<?= (int) $order['id'] ?>/payment" class="mt-4 space-y-3 rounded-xl border border-electric-200 bg-electric-50/40 p-3.5">
+                <form method="post" action="/account/orders/<?= (int) $order['id'] ?>/payment" enctype="multipart/form-data" class="mt-4 space-y-3 rounded-xl border border-electric-200 bg-electric-50/40 p-3.5">
                     <?= \App\Core\Csrf::field() ?>
                     <p class="text-[12.5px] font-bold text-ink">I have sent the payment — submit for verification</p>
                     <div class="grid gap-2 sm:grid-cols-2">
@@ -143,6 +136,10 @@ $reported   = !empty($pay['reported']);
                             <label class="mb-1 block text-[11.5px] font-bold text-ink">Transaction / reference <span class="text-flame-500">*</span></label>
                             <input name="reference" type="text" maxlength="120" required class="input h-9" placeholder="e.g. TID123456789">
                         </div>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-[11.5px] font-bold text-ink">Payment screenshot <span class="text-ink-muted font-normal">(optional)</span></label>
+                        <input name="payment_screenshot" type="file" accept="image/*,.pdf" class="block w-full text-[12px] text-ink file:mr-3 file:rounded-lg file:border-0 file:bg-electric-600 file:px-3 file:py-1.5 file:text-[12px] file:font-bold file:text-white hover:file:bg-electric-700 cursor-pointer">
                     </div>
                     <div>
                         <label class="mb-1 block text-[11.5px] font-bold text-ink">Note (optional)</label>

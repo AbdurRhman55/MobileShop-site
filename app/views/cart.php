@@ -55,7 +55,7 @@ $freeThreshold = 5000.0;
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="h-8 w-8"><path d="M3 4h2l2.4 12.3a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L21 8H6"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>
         </span>
         <h2 class="mt-5 text-xl font-extrabold text-ink">Your cart is empty</h2>
-        <p class="mx-auto mt-2 max-w-md text-sm text-ink-muted">Browse the full range — new, used and refurbished smartphones, plus accessories.</p>
+        <p class="mx-auto mt-2 max-w-md text-sm text-ink-muted">Browse our new Infinix and Samsung smartphones and tablets.</p>
         <div class="mt-6 flex flex-wrap justify-center gap-3">
             <a href="/category/smartphones" class="btn btn-primary btn-md">Shop smartphones</a>
             <a href="/" class="btn btn-ghost btn-md">Back to home</a>
@@ -190,25 +190,6 @@ $freeThreshold = 5000.0;
                     Proceed to Checkout
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="h-4 w-4"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                 </a>
-
-                <ul class="mt-5 space-y-2.5 border-t border-line pt-4 text-[13px] text-ink-muted">
-                    <li class="flex gap-2.5">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="mt-0.5 h-4 w-4 shrink-0 text-jade-600"><path d="M3 10h18M5 10V6l7-3 7 3v4M5 10v8m4-8v8m6-8v8m4-8v8M3 21h18"/></svg>
-                        Official Soneri Bank transfer (Account: Lala Mobiles)
-                    </li>
-                    <li class="flex gap-2.5">
-                        <svg viewBox="0 0 24 24" fill="currentColor" class="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm.01 1.67c4.54 0 8.24 3.7 8.24 8.24 0 2.2-.86 4.27-2.42 5.82-1.55 1.56-3.62 2.42-5.82 2.42-1.42 0-2.81-.37-4.04-1.08l-.29-.17-3.01.79.8-2.93-.19-.3a8.21 8.21 0 0 1-1.26-4.31c0-4.54 3.7-8.24 8.24-8.24zm4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.4-1.76-.15-.25-.02-.39.11-.51.11-.11.25-.29.38-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.43.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.08.15-1.18-.06-.1-.23-.17-.48-.29z"/></svg>
-                        Instant WhatsApp help &amp; verification: <a href="https://wa.me/923005970504" target="_blank" class="font-bold text-emerald-700 hover:underline">+92 300 5970504</a>
-                    </li>
-                    <li class="flex gap-2.5">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="mt-0.5 h-4 w-4 shrink-0 text-jade-600"><path d="M12 2l7 4v6c0 4.4-3 8.3-7 9-4-.7-7-4.6-7-9V6l7-4z"/><path d="M9 12l2 2 4-4"/></svg>
-                        Tested before dispatch, with a written warranty
-                    </li>
-                    <li class="flex gap-2.5">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="mt-0.5 h-4 w-4 shrink-0 text-jade-600"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
-                        7-day returns in original condition
-                    </li>
-                </ul>
             </div>
         </aside>
     </div>

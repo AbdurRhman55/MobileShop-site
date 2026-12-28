@@ -48,7 +48,7 @@ final class Payment
 
     public static function label(string $method): string
     {
-        return 'Soneri Bank (Bank Transfer)';
+        return 'Bank Transfer';
     }
 
     public static function providerFor(string $method): string
@@ -399,24 +399,20 @@ final class Payment
     }
 
     /**
-     * Human payment instructions for an order, used on the confirmation,
-     * account order page and invoice.
+     * Human payment instructions for an order, used on the account order page
+     * and invoice. The actual bank account details are NEVER printed here —
+     * they are shared privately in the WhatsApp chat after the order is placed.
      *
      * @return array{title:string, lines:array<int,string>}
      */
     public static function instructions(string $method = 'bank_transfer'): array
     {
-        $bank = self::bankDetails();
-        $phone = $bank['phone'];
-
         return [
-            'title' => 'Soneri Bank Transfer Instructions',
+            'title' => 'How to complete your payment',
             'lines' => [
-                'Bank: ' . $bank['bank'],
-                'Account Title: ' . $bank['title'],
-                'Account Number / IBAN: ' . $bank['account'],
-                'Upload your online payment screenshot when placing the order.',
-                'Also send the payment screenshot along with your Order Reference on WhatsApp: ' . $phone,
+                'Open the WhatsApp chat from your order page — we send you the official bank account details there.',
+                'Transfer the order amount from any bank app or wallet (Easypaisa / JazzCash / 1Link).',
+                'Upload the payment screenshot here on the site (or send it in the WhatsApp chat).',
                 'Order dispatch begins immediately after payment verification.',
             ],
         ];

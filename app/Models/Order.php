@@ -101,13 +101,13 @@ final class Order
 
             Payment::ensurePending($orderId, $paymentMethod, $total);
 
-            self::logEvent($orderId, 'status', null, 'pending', 'Order placed through storefront with Soneri Bank.', 'customer');
+            self::logEvent($orderId, 'status', null, 'pending', 'Order placed through storefront.', 'customer');
             self::logEvent(
                 $orderId,
                 'payment',
                 null,
                 'pending',
-                'Payment pending verification for Soneri Bank (Lala Mobiles / PK62SONE0000320013557234)'
+                'Payment pending verification — account details are shared in the WhatsApp chat.'
                 . ($paymentScreenshot ? ' — Online payment screenshot attached.' : '')
                 . ($paymentReference ? ' — Transaction Ref: ' . $paymentReference : ''),
                 'customer'
@@ -130,10 +130,129 @@ final class Order
     public static function items(int $orderId): array
     {
         return Database::fetchAll(
-            'SELECT oi.*, p.slug AS product_slug FROM order_items oi
-             LEFT JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ?',
+            'SELECT oi.*, p.slug AS product_slug, p.name AS product_name,
+                    c.name AS category_name,
+                    pv.label AS variant_label, pv.color AS variant_color,
+                    pv.storage AS variant_storage, pv.ram AS variant_ram
+             FROM order_items oi
+             LEFT JOIN products p ON p.id = oi.product_id
+             LEFT JOIN categories c ON c.id = p.category_id
+             LEFT JOIN product_variants pv ON pv.id = oi.variant_id
+             WHERE oi.order_id = ?
+             ORDER BY oi.id ASC',
             [$orderId]
         );
+    }
+
+    /**
+     * Build a clean, receipt-style WhatsApp message for an order.
+     *
+     * @param array<int, array<string, mixed>> $items
+     */
+    public static function whatsAppMessage(array $order, array $items, string $intent = 'payment'): string
+    {
+        $money = static fn (float|int|string $amount): string => 'Rs ' . number_format((float) $amount);
+        $clean = static fn (string $value): string => trim(preg_replace('/\s+/u', ' ', $value) ?? $value);
+        $divider = '━━━━━━━━━━━━━━━━━━━━';
+
+        $reference = $clean((string) ($order['reference'] ?? ''));
+        $customerName = $clean((string) ($order['customer_name'] ?? ''));
+        $phone = $clean((string) ($order['phone'] ?? ''));
+        $address = $clean((string) ($order['address'] ?? ''));
+        $city = $clean((string) ($order['city'] ?? ''));
+        $paymentStatus = strtolower((string) ($order['payment_status'] ?? 'pending')) === 'paid'
+            ? 'Verified'
+            : 'Pending Verification';
+
+        $lines = [];
+        $lines[] = '🧾 *LALA MOBILES — ORDER RECEIPT*';
+        $lines[] = $divider;
+        if ($reference !== '') {
+            $lines[] = '🆔 *Order ID:* #' . $reference;
+        }
+        $createdAt = !empty($order['created_at']) ? strtotime((string) $order['created_at']) : false;
+        if ($createdAt !== false) {
+            $lines[] = '📅 *Date:* ' . date('d M Y, h:i A', $createdAt);
+        }
+        $lines[] = '💳 *Payment:* Bank Transfer (' . $paymentStatus . ')';
+
+        $lines[] = '';
+        $lines[] = '👤 *CUSTOMER & DELIVERY*';
+        if ($customerName !== '') {
+            $lines[] = 'Name: ' . $customerName;
+        }
+        if ($phone !== '') {
+            $lines[] = 'Phone: ' . $phone;
+        }
+        if ($address !== '') {
+            $lines[] = 'Address: ' . $address;
+        }
+        if ($city !== '') {
+            $lines[] = 'City: ' . $city;
+        }
+
+        $lines[] = '';
+        $lines[] = '🛍️ *ORDER ITEMS (' . count($items) . ')*';
+        $lines[] = $divider;
+
+        if ($items === []) {
+            $lines[] = 'No items found.';
+        }
+
+        foreach (array_values($items) as $index => $item) {
+            $rawName = $clean((string) ($item['item_name'] ?? ''));
+            $snapshotVariant = '';
+            if ($rawName !== '' && str_contains($rawName, ' — ')) {
+                [$rawName, $snapshotVariant] = explode(' — ', $rawName, 2);
+            }
+            $productName = $clean($rawName);
+            if ($productName === '') {
+                $productName = $clean((string) ($item['product_name'] ?? 'Product'));
+            }
+            $variant = $clean((string) ($item['variant_label'] ?? ''));
+            if ($variant === '') {
+                $variant = $clean($snapshotVariant);
+            }
+            $category = $clean((string) ($item['category_name'] ?? ''));
+            $sku = $clean((string) ($item['sku'] ?? ''));
+            $quantity = max(1, (int) ($item['quantity'] ?? 1));
+            $unitPrice = (float) ($item['unit_price'] ?? 0);
+            $lineTotal = $unitPrice * $quantity;
+
+            $lines[] = ($index + 1) . '. *' . $productName . '*';
+            if ($category !== '') {
+                $lines[] = '   Category: ' . $category;
+            }
+            if ($variant !== '') {
+                $lines[] = '   Variant: ' . $variant;
+            }
+            if ($sku !== '') {
+                $lines[] = '   SKU: ' . $sku;
+            }
+            $lines[] = '   Qty: ' . $quantity . ' × ' . $money($unitPrice);
+            $lines[] = '   Item Total: *' . $money($lineTotal) . '*';
+            if ($index < count($items) - 1) {
+                $lines[] = '';
+            }
+        }
+
+        $lines[] = '';
+        $lines[] = '💰 *PAYMENT SUMMARY*';
+        $lines[] = $divider;
+        $lines[] = 'Subtotal: ' . $money((float) ($order['subtotal'] ?? 0));
+        $lines[] = 'Delivery: ' . ((float) ($order['shipping'] ?? 0) > 0 ? $money((float) $order['shipping']) : 'FREE');
+        $lines[] = '*Total Payable: ' . $money((float) ($order['total'] ?? 0)) . '*';
+        $lines[] = 'Payment Method: Bank Transfer';
+
+        $lines[] = '';
+        $lines[] = '✅ *NEXT STEP*';
+        if ($intent === 'proof') {
+            $lines[] = 'I have completed the payment for this order. Please find my payment screenshot attached here and verify it.';
+        } else {
+            $lines[] = 'Please share the official bank account details so I can complete the transfer. I will send my payment screenshot here.';
+        }
+
+        return implode("\n", $lines);
     }
 
     public static function recent(int $limit = 20): array

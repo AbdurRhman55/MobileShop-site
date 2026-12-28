@@ -161,6 +161,33 @@ final class Catalog
                     continue;
                 }
                 $child['product_count'] = $ccount;
+
+                // Second level (e.g. Smartphones → Samsung Phones / Infinix Phones)
+                // for mega-menu and mobile-drawer links. Empty branches are dropped.
+                $grandRows = Database::fetchAll(
+                    'SELECT c.* FROM categories c WHERE c.is_active = 1 AND c.parent_id = ? ORDER BY COALESCE(c.nav_priority, c.position, c.sort_order) ASC, c.name ASC',
+                    [(int) $child['id']]
+                );
+                $grandFiltered = [];
+                foreach ($grandRows as $g) {
+                    $gmode = (string) ($g['nav_mode'] ?? 'auto');
+                    if ($gmode === 'hide') {
+                        continue;
+                    }
+                    $gsub = self::collectSubtreeIds((int) $g['id']);
+                    if ($gsub === []) {
+                        continue;
+                    }
+                    $gph = implode(',', array_fill(0, count($gsub), '?'));
+                    $grow = Database::fetch("SELECT COUNT(*) AS c FROM products p WHERE p.status = 'active' AND p.category_id IN ($gph)", array_map('intval', $gsub));
+                    $gcount = (int) ($grow['c'] ?? 0);
+                    if ($gmode === 'auto' && $gcount === 0) {
+                        continue;
+                    }
+                    $g['product_count'] = $gcount;
+                    $grandFiltered[] = $g;
+                }
+                $child['children'] = $grandFiltered;
                 $filteredChildren[] = $child;
             }
 
@@ -199,7 +226,21 @@ final class Catalog
 
     public static function childCategories(int $parentId): array
     {
-        return self::children($parentId);
+        $children = self::children($parentId);
+        if ($children === []) {
+            return [];
+        }
+        $out = [];
+        foreach ($children as $child) {
+            $cid = (int) $child['id'];
+            $count = self::activeProductCountInSubtree($cid);
+            if ($count <= 0) {
+                continue;
+            }
+            $child['product_count'] = $count;
+            $out[] = $child;
+        }
+        return $out;
     }
 
     public static function findBySlug(string $slug): ?array

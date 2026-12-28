@@ -109,7 +109,7 @@ $balance = $pay['balance'];
                 <div class="border-t border-line/70 pt-2.5">
                     <dt class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Uploaded Payment Screenshot</dt>
                     <dd class="mt-1.5">
-                        <a href="<?= e($order['payment_screenshot']) ?>" target="_blank" rel="noopener noreferrer"
+                        <a href="/order/<?= (int) $order['id'] ?>/proof" target="_blank" rel="noopener noreferrer"
                            class="inline-flex items-center gap-2 rounded-lg border border-electric-300 bg-electric-50/60 px-3 py-1.5 text-[12.5px] font-bold text-electric-700 hover:bg-electric-100">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                             Open Attached Screenshot &nearr;

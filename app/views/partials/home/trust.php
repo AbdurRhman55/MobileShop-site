@@ -31,9 +31,9 @@ $bgColors = [
 ?>
 <section aria-label="Why shop with us" class="bg-white border-y border-line reveal" data-reveal>
     <div class="shell py-8">
-        <ul class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-6 stagger" data-stagger>
+        <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 md:gap-6 stagger" data-stagger>
             <?php foreach ($trust as $t): $key = strtolower(trim((string)$t['icon'])); ?>
-            <li class="group flex items-center gap-3.5 rounded-xl p-3 transition-all duration-300 hover:bg-surface-sunken hover:shadow-sm">
+            <li class="group flex items-start gap-3.5 rounded-xl p-3 transition-all duration-300 hover:bg-surface-sunken hover:shadow-sm sm:items-center">
                 <span class="mt-0.5 grid h-11 w-11 shrink-0 place-items-center rounded-xl <?= $bgColors[$key] ?? 'bg-electric-50 text-electric-600' ?> transition-transform duration-200 group-hover:scale-110 shadow-sm">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                          stroke-linecap="round" stroke-linejoin="round" class="h-5.5 w-5.5" style="width:1.35rem;height:1.35rem">

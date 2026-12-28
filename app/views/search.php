@@ -38,7 +38,7 @@ $count = count($results);
                     <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
                 </svg>
                 <input type="search" id="search-q" name="q" value="<?= e($term) ?>"
-                       placeholder="Search phones, brands, accessories…"
+                       placeholder="Search phones, tablets, brands…"
                        class="input !rounded-full !py-3 !pl-11">
             </div>
             <button type="submit" class="btn btn-primary btn-md">Search</button>
@@ -55,8 +55,8 @@ $count = count($results);
         <p class="mx-auto mt-2 max-w-md text-sm text-ink-muted">Check the spelling, try a broader term, or browse a category below.</p>
         <div class="mt-6 flex flex-wrap justify-center gap-3">
             <a href="/category/smartphones" class="btn btn-tech btn-md">Browse smartphones</a>
-            <a href="/category/accessories" class="btn btn-ghost btn-md">Browse accessories</a>
-            <a href="/category/used-phones" class="btn btn-ghost btn-md">Used phones</a>
+            <a href="/category/samsung-phones" class="btn btn-ghost btn-md">Samsung phones</a>
+            <a href="/category/infinix-phones" class="btn btn-ghost btn-md">Infinix phones</a>
         </div>
     </div>
 
@@ -79,7 +79,7 @@ $count = count($results);
     <div class="mt-10 rounded-2xl border border-line bg-white p-8">
         <h2 class="text-[16px] font-extrabold text-ink">Popular right now</h2>
         <div class="mt-4 flex flex-wrap gap-2.5">
-            <?php foreach (['Samsung', 'iPhone', 'Xiaomi', 'Power bank', 'Refurbished', 'Budget phone'] as $sug): ?>
+            <?php foreach (['Samsung', 'Infinix', 'Galaxy A', 'S26 Ultra', 'Note 60', 'Tablets'] as $sug): ?>
             <a href="/search?q=<?= e(urlencode($sug)) ?>" class="btn btn-ghost btn-sm !rounded-full"><?= e($sug) ?></a>
             <?php endforeach; ?>
         </div>

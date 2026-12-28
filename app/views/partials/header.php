@@ -64,6 +64,7 @@ $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
  * bar into a second line on 1024–1440px screens. The category itself is still
  * in the mobile drawer and in the footer, so nothing becomes unreachable.
  */
+// Repair Services duplicates the dedicated "Repairs" link in the desktop bar.
 $desktopCategories = array_values(array_filter(
     $navCategories,
     static fn (array $c): bool => (string) ($c['slug'] ?? '') !== 'repair-services'
@@ -89,13 +90,10 @@ $catIcon = function (array $c): string {
  */
 $navShortLabels = [
     'mobiles-tablets'      => 'Mobiles & Tablets',
-    'computers-laptops'    => 'Computers',
-    'wearables'            => 'Wearables',
-    'cameras-drones'       => 'Cameras',
-    'home-smart-devices'   => 'Smart Home',
-    'audio'                => 'Audio',
-    'accessories'          => 'Accessories',
     'repair-services'      => 'Repairs',
+    'country-lock-phones'  => 'Country Lock 🔒 Phones',
+    'non-pta-phones'       => 'NON-PTA Phones',
+    'pta-approved-phones'  => 'PTA Approved Phones',
 ];
 $navLabel = static function (array $cat) use ($navShortLabels): string {
     return $navShortLabels[(string) ($cat['slug'] ?? '')] ?? (string) ($cat['name'] ?? '');
@@ -177,7 +175,7 @@ $navActive = static function (string $path) use ($currentPath): string {
                     <circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>
                 </svg>
                 <input type="search" id="site-search" name="q" value="<?= e($_GET['q'] ?? '') ?>"
-                       placeholder="Search phones, brands, accessories…"
+                       placeholder="Search phones, tablets, brands…"
                        class="w-full rounded-full border border-line bg-surface-sunken py-2.5 pl-11 pr-28 text-sm transition placeholder:text-ink-muted focus:border-electric-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-electric-500/20"
                        data-search-input aria-autocomplete="list" aria-expanded="false" aria-controls="search-suggest">
                 <button type="submit" class="btn btn-dark btn-sm absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full">Search</button>
@@ -248,7 +246,7 @@ $navActive = static function (string $path) use ($currentPath): string {
                      class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted">
                     <circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>
                 </svg>
-                <input type="search" id="mobile-search-input" name="q" placeholder="Search phones, brands, accessories…"
+                <input type="search" id="mobile-search-input" name="q" placeholder="Search phones, tablets, brands…"
                        class="w-full rounded-full border border-line bg-surface-sunken py-2.5 pl-11 pr-4 text-sm focus:border-electric-400 focus:bg-white focus:outline-none"
                        data-search-input>
             </form>
@@ -257,139 +255,7 @@ $navActive = static function (string $path) use ($currentPath): string {
 
     <!-- ============================ Primary nav ============================ -->
     <nav class="hidden border-t border-line/70 bg-white lg:block" aria-label="Primary">
-        <div class="nav-shell flex h-13 w-full items-center justify-center gap-0.5 px-3 xl:gap-1 xl:px-4">
-
-            <!-- ⚡ Deals -->
-            <a href="/deals"
-               class="group flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-[12.5px] font-extrabold text-flame-600 transition-colors hover:bg-flame-50 xl:px-3 xl:text-[13px]">
-                <svg viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4 transition-transform group-hover:scale-110" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>
-                Hot Deals
-            </a>
-
-            <!-- 🎧 Audio mega-menu -->
-            <div class="nav-mega relative shrink-0" data-mega>
-                <button type="button"
-                        class="nav-link flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-2 text-[12.5px] font-semibold text-ink transition-colors hover:bg-electric-50/70 hover:text-electric-600 xl:px-3 xl:text-[13px]"
-                        aria-haspopup="true" aria-expanded="false" data-mega-trigger>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" class="h-4 w-4 text-electric-600" aria-hidden="true">
-                        <path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="13" width="4.5" height="7" rx="2"/><rect x="17" y="13" width="4.5" height="7" rx="2"/>
-                    </svg>
-                    Audio
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="h-3 w-3 opacity-40 transition-transform duration-200" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                </button>
-                <div class="mega-panel absolute left-0 top-full z-50 hidden w-[min(76rem,calc(100vw-2rem))] pt-2" data-mega-panel>
-                    <div class="overflow-hidden rounded-2xl border border-line bg-white shadow-2xl">
-                        <!-- Top promo strip -->
-                        <div class="flex items-center gap-3 border-b border-line/60 bg-electric-50 px-6 py-2.5">
-                            <span class="text-[11.5px] font-bold uppercase tracking-widest text-electric-600">Audio &amp; Sound</span>
-                            <span class="h-3 w-px bg-electric-200"></span>
-                            <span class="text-[11.5px] text-ink-muted">Pakistan's widest selection of headphones, earbuds &amp; speakers</span>
-                            <a href="/category/audio" class="ml-auto text-[11.5px] font-bold text-electric-600 hover:text-electric-700">View all →</a>
-                        </div>
-                        <div class="grid grid-cols-12 gap-0">
-                            <!-- Categories column -->
-                            <div class="col-span-8 grid grid-cols-3 gap-x-6 gap-y-5 p-6">
-                                <section>
-                                    <p class="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-                                        Speakers
-                                    </p>
-                                    <ul class="space-y-1.5">
-                                        <li><a href="/category/bluetooth-speakers" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">Bluetooth Speakers</a></li>
-                                        <li><a href="/category/portable-speakers" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">Portable Speakers</a></li>
-                                        <li><a href="/category/smart-speakers" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">Smart Speakers</a></li>
-                                        <li><a href="/category/soundbars" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">Soundbars</a></li>
-                                        <li><a href="/category/home-theatre" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">Home Theatre</a></li>
-                                    </ul>
-                                </section>
-                                <section>
-                                    <p class="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="13" width="4.5" height="7" rx="2"/><rect x="17" y="13" width="4.5" height="7" rx="2"/></svg>
-                                        Headphones
-                                    </p>
-                                    <ul class="space-y-1.5">
-                                        <li><a href="/category/over-ear-headphones" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">Over-ear</a></li>
-                                        <li><a href="/category/on-ear-headphones" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">On-ear</a></li>
-                                        <li><a href="/category/wireless-headphones" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">Wireless</a></li>
-                                        <li><a href="/category/gaming-headsets" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">Gaming Headsets</a></li>
-                                    </ul>
-                                </section>
-                                <section>
-                                    <p class="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5"><circle cx="8" cy="15" r="4"/><path d="M12 15V6.5a2 2 0 0 1 2-2h2"/></svg>
-                                        Earbuds &amp; TWS
-                                    </p>
-                                    <ul class="space-y-1.5">
-                                        <li><a href="/category/true-wireless-earbuds" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">True Wireless (TWS)</a></li>
-                                        <li><a href="/category/neckband-earphones" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">Neckband</a></li>
-                                        <li><a href="/category/noise-cancelling-earbuds" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">Noise-Cancelling</a></li>
-                                        <li><a href="/category/wired-earphones" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">Wired Earphones</a></li>
-                                    </ul>
-                                </section>
-                                <section>
-                                    <p class="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
-                                        Microphones
-                                    </p>
-                                    <ul class="space-y-1.5">
-                                        <li><a href="/category/wireless-microphones" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">Wireless Mics</a></li>
-                                        <li><a href="/category/lavalier-microphones" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">Lavalier Mics</a></li>
-                                        <li><a href="/category/studio-usb-microphones" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">Studio / USB</a></li>
-                                    </ul>
-                                </section>
-                                <section>
-                                    <p class="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
-                                        Handsfree
-                                    </p>
-                                    <ul class="space-y-1.5">
-                                        <li><a href="/category/wired-handsfree" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">Wired Handsfree</a></li>
-                                        <li><a href="/category/bluetooth-handsfree" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">Bluetooth Handsfree</a></li>
-                                        <li><a href="/category/type-c-handsfree" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">Type-C Handsfree</a></li>
-                                    </ul>
-                                </section>
-                                <section>
-                                    <p class="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5"><path d="M3 3h18v4H3zM3 11h18v4H3zM3 19h18v2H3z"/></svg>
-                                        Accessories
-                                    </p>
-                                    <ul class="space-y-1.5">
-                                        <li><a href="/category/ear-tips" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">Ear Tips</a></li>
-                                        <li><a href="/category/audio-cases" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">Cases</a></li>
-                                        <li><a href="/category/audio-cables" class="text-[12.5px] text-ink-muted transition-colors hover:text-electric-600">Cables &amp; Adapters</a></li>
-                                    </ul>
-                                </section>
-                                <!-- Top Audio Brands -->
-                                <div class="col-span-3 border-t border-line/60 pt-4">
-                                    <p class="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-ink-muted">Top Audio Brands</p>
-                                    <div class="flex flex-wrap gap-2">
-                                        <?php foreach (['jbl', 'sony', 'anker', 'jabra', 'sennheiser', 'samsung'] as $bSlug):
-                                            $bName = array_values(array_filter($navBrands, fn($b) => $b['slug'] === $bSlug))[0]['name'] ?? ucfirst($bSlug); ?>
-                                        <a href="/brand/<?= e($bSlug) ?>" class="inline-flex items-center rounded-full border border-line bg-surface-sunken/70 px-3 py-1 text-[12px] font-semibold text-ink-muted transition-colors hover:border-electric-200 hover:bg-electric-50 hover:text-electric-700"><?= e($bName) ?></a>
-                                        <?php endforeach; ?>
-                                    </div>
-                                </div>
-                            </div>
-                            <!-- Right promo card -->
-                            <div class="col-span-4 border-l border-line/50">
-                                <a href="/category/audio" class="group relative flex h-full min-h-72 flex-col justify-end overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-electric-950 p-6 text-white">
-                                    <span class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?auto=format&fit=crop&w=640&q=80')] bg-cover bg-center opacity-30 transition-opacity duration-300 group-hover:opacity-40"></span>
-                                    <span class="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-900/40 to-transparent"></span>
-                                    <span class="relative space-y-1">
-                                        <span class="inline-flex items-center gap-1.5 rounded-full bg-electric-500/20 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-electric-300">
-                                            <svg viewBox="0 0 24 24" fill="currentColor" class="h-3 w-3"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>
-                                            New Arrivals
-                                        </span>
-                                        <span class="block text-xl font-extrabold leading-tight">Premium Audio<br>Collection</span>
-                                        <span class="block text-sm text-white/70">JBL · Sony · Anker &amp; more</span>
-                                        <span class="mt-3 inline-flex items-center gap-1 text-sm font-bold text-electric-300 transition-colors group-hover:text-electric-200">Shop Now <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="h-4 w-4"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span>
-                                    </span>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div class="nav-shell nav-bar flex h-13 w-full items-center justify-center gap-0.5 px-3 xl:gap-1 xl:px-4">
 
             <!-- Dynamic category tabs from DB -->
             <?php foreach ($desktopCategories as $cat): $isMega = isset($megaParents[(int) $cat['id']]); ?>
@@ -521,14 +387,6 @@ $navActive = static function (string $path) use ($currentPath): string {
     </div>
 
     <nav class="flex-1 overflow-y-auto py-2" aria-label="Mobile primary">
-        <a href="/deals" class="flex items-center gap-3 px-5 py-3 font-bold text-flame-600 hover:bg-flame-50">
-            <svg viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>
-            Deals &amp; Offers
-        </a>
-        <a href="/category/headphones" class="flex items-center gap-3 border-y border-line/60 bg-electric-50/60 px-5 py-3 font-bold text-electric-700 hover:bg-electric-100">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" class="h-5 w-5"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="13" width="4.5" height="7" rx="2"/><rect x="17" y="13" width="4.5" height="7" rx="2"/></svg>
-            Headphones
-        </a>
         <a href="/compare" class="block px-5 py-3 font-semibold text-ink hover:bg-surface-sunken">Compare products</a>
 
         <?php foreach ($navCategories as $cat): ?>
@@ -563,7 +421,7 @@ $navActive = static function (string $path) use ($currentPath): string {
         <a href="https://wa.me/923005970504" target="_blank" rel="noopener noreferrer"
            class="btn btn-md btn-block flex items-center justify-center gap-2 !bg-[#25D366] !text-white hover:!bg-[#20ba59]">
             <svg viewBox="0 0 24 24" fill="currentColor" class="h-4.5 w-4.5"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm.01 1.67c4.54 0 8.24 3.7 8.24 8.24 0 2.2-.86 4.27-2.42 5.82-1.55 1.56-3.62 2.42-5.82 2.42-1.42 0-2.81-.37-4.04-1.08l-.29-.17-3.01.79.8-2.93-.19-.3a8.21 8.21 0 0 1-1.26-4.31c0-4.54 3.7-8.24 8.24-8.24zm4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.4-1.76-.15-.25-.02-.39.11-.51.11-.11.25-.29.38-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.43.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.08.15-1.18-.06-.1-.23-.17-.48-.29z"/></svg>
-            WhatsApp +92 300 5970504
+            Chat on WhatsApp
         </a>
         <a href="tel:<?= e(preg_replace('/[^0-9+]/', '', $phone)) ?>" class="btn btn-dark btn-md btn-block">Call <?= e($phone) ?></a>
     </div>

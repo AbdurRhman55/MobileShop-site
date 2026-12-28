@@ -100,6 +100,22 @@ function asset(string $path): string
 }
 
 /**
+ * Filesystem path of the web-root (document root) directory.
+ *
+ * Local / standard layout keeps static files in <base>/public; on shared
+ * hosting (Hostinger etc.) the whole project sits in public_html and the
+ * static files live directly at <base>. This helper hides that difference
+ * so upload paths and cache-busting keep working in both layouts.
+ */
+function public_path(string $rel = ''): string
+{
+    $base = defined('BASE_PATH') ? BASE_PATH : dirname(__DIR__, 2);
+    $root = is_dir($base . '/public') ? $base . '/public' : $base;
+
+    return $rel === '' ? $root : $root . '/' . ltrim($rel, '/');
+}
+
+/**
  * Whether the current request is an admin area request.
  */
 function is_admin_request(): bool

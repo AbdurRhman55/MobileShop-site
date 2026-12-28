@@ -94,15 +94,15 @@ $hasItems      = $wishlistCount > 0;
 
                 <div class="mt-7 flex flex-wrap justify-center gap-3">
                     <a href="/category/smartphones" class="btn btn-primary btn-md">Browse smartphones</a>
-                    <a href="/deals" class="btn btn-ghost btn-md">See today's deals</a>
+                    <a href="/category/samsung-phones" class="btn btn-ghost btn-md">Shop Samsung</a>
                 </div>
             </div>
 
             <div class="border-t border-line px-6 py-5 md:px-10">
                 <p class="text-[11.5px] font-bold uppercase tracking-[0.14em] text-ink-muted">Popular destinations</p>
                 <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
-                    <a href="/category/used-phones" class="badge badge-soft px-3 py-1.5 transition-colors hover:border-electric-300 hover:text-electric-600">Certified used</a>
-                    <a href="/category/accessories" class="badge badge-soft px-3 py-1.5 transition-colors hover:border-electric-300 hover:text-electric-600">Accessories</a>
+                    <a href="/category/infinix-phones" class="badge badge-soft px-3 py-1.5 transition-colors hover:border-electric-300 hover:text-electric-600">Infinix phones</a>
+                    <a href="/category/android-tablets" class="badge badge-soft px-3 py-1.5 transition-colors hover:border-electric-300 hover:text-electric-600">Tablets</a>
                     <a href="/repair/screen-replacement" class="badge badge-soft px-3 py-1.5 transition-colors hover:border-electric-300 hover:text-electric-600">Repairs</a>
                     <a href="/blog" class="badge badge-soft px-3 py-1.5 transition-colors hover:border-electric-300 hover:text-electric-600">Buying guides</a>
                 </div>
@@ -126,11 +126,11 @@ $hasItems      = $wishlistCount > 0;
     <div class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4 <?= $hasItems ? '' : 'hidden' ?>"
          data-wishlist-foot>
         <p class="text-[13px] text-ink-muted">
-            Looking for something else? Browse the full catalogue or check today's live offers.
+            Looking for something else? Browse the full catalogue of smartphones and tablets.
         </p>
         <div class="flex flex-wrap gap-2">
             <a href="/category/smartphones" class="btn btn-ghost btn-sm">All smartphones</a>
-            <a href="/deals" class="btn btn-dark btn-sm">Today's deals</a>
+            <a href="/category/samsung-phones" class="btn btn-dark btn-sm">Samsung phones</a>
         </div>
     </div>
 </div>

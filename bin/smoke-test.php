@@ -332,6 +332,32 @@ preg_match( '#<meta\b(?=[^>]*\bname\s*=\s*["\']robots["\'])(?=[^>]*\bcontent\s*=
         check( 'Admin login 200', $r[ 'status' ] === 200, ( string ) $r[ 'status' ] );
         check( 'Admin login noindex', str_contains( ( string ) $r[ 'body' ], 'noindex' ), '' );
 
+        /* ------------------------------------- privacy: payment proofs are gated */
+
+        // Screenshots can show the store's account number, so they must only be
+        // streamed to the owning customer or an admin — never by direct URL.
+        $r = req( $base . '/order/1/proof' );
+        check( 'Payment proof is private (guest 404)', $r[ 'status' ] === 404, ( string ) $r[ 'status' ] );
+
+        $r = req( $base . '/order/999999/proof' );
+        check( 'Payment proof unknown order 404', $r[ 'status' ] === 404, ( string ) $r[ 'status' ] );
+
+        /* ------------------------------------ privacy: no bank details on site */
+
+        // Customers get the bank account only inside the WhatsApp chat, never
+        // on a page. Guard the pages that used to leak it.
+        foreach ( [ '/', '/product/samsung-galaxy-s25-ultra', '/cart', '/account/login', '/brand/apple' ] as $path ) {
+            $r    = req( $base . $path );
+            $html = ( string ) $r[ 'body' ];
+            foreach ( [ 'PK62SONE', 'Soneri', 'IBAN' ] as $needle ) {
+                check(
+                    'No bank details in ' . $path . ' (' . $needle . ')',
+                    stripos( $html, $needle ) === false,
+                    ''
+                );
+            }
+        }
+
         /* ------------------------------------------------------------ report */
 
         foreach ( $results as [ $state, $label, $detail ] ) {

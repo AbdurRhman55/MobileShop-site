@@ -199,11 +199,53 @@ final class AccountController extends BaseController
         $amount    = is_numeric($amountRaw) ? (float) $amountRaw : 0.0;
         $note      = trim((string) $this->request->input('note', ''));
 
+        // Optional payment screenshot (same strict rules as checkout upload).
+        $screenshotPath = null;
+        $hasScreenshot  = isset($_FILES['payment_screenshot'])
+            && $_FILES['payment_screenshot']['error'] !== UPLOAD_ERR_NO_FILE;
+        if ($hasScreenshot) {
+            if ($_FILES['payment_screenshot']['error'] !== UPLOAD_ERR_OK) {
+                $this->flash('Could not upload the payment screenshot — please try again with a valid image (under 10MB).', 'error');
+                HttpRedirect::to('/account/orders/' . $orderId . '#payment', 303);
+                return;
+            }
+            $file    = $_FILES['payment_screenshot'];
+            $ext     = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
+            $finfo   = finfo_open(FILEINFO_MIME_TYPE);
+            $mime    = finfo_file($finfo, $file['tmp_name']);
+            finfo_close($finfo);
+            $okExts  = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
+            $okMimes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+            if ($file['size'] > 10 * 1024 * 1024 || !in_array($ext, $okExts, true) || !in_array($mime, $okMimes, true)) {
+                $this->flash('Invalid payment screenshot. Please upload a JPG, PNG, WEBP or PDF under 10MB.', 'error');
+                HttpRedirect::to('/account/orders/' . $orderId . '#payment', 303);
+                return;
+            }
+            $uploadDir = public_path('uploads/payments');
+            if (!is_dir($uploadDir)) {
+                @mkdir($uploadDir, 0755, true);
+            }
+            $filename  = 'proof_' . date('Ymd_His') . '_' . bin2hex(random_bytes(6)) . '.' . ($ext === 'jpeg' ? 'jpg' : $ext);
+            if (!move_uploaded_file($file['tmp_name'], $uploadDir . '/' . $filename)) {
+                $this->flash('Could not save the payment screenshot. Please try again.', 'error');
+                HttpRedirect::to('/account/orders/' . $orderId . '#payment', 303);
+                return;
+            }
+            $screenshotPath = '/uploads/payments/' . $filename;
+        }
+
         $error = Payment::reportByCustomer($orderId, $reference, $amount, $note !== '' ? $note : null);
 
         if ($error !== null) {
             $this->flash($error, 'error');
             HttpRedirect::to('/account/orders/' . $orderId . '#payment', 303);
+        }
+
+        // Attach the uploaded proof to the order (fills an earlier missing proof too).
+        if ($screenshotPath !== null) {
+            Database::update('orders', (int) $orderId, [
+                'payment_screenshot' => $screenshotPath,
+            ]);
         }
 
         $this->flash(

@@ -11,6 +11,9 @@ if ( $categories === [] ) {
 // Category icon SVG paths for common mobile shop categories
 $catIcons = [
     'smartphones'   => 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm4 17h.01',
+    'samsungphones' => 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm4 17h.01',
+    'infinixphones' => 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm4 17h.01',
+    'androidtablets'=> 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm7 14h.01',
     'accessories'   => 'M4 9V5h16v4M9 21V9m6 12V9M4 15h16',
     'tablets'       => 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm7 14h.01',
     'chargers'      => 'M5 12h14M12 5l7 7-7 7',
@@ -26,7 +29,7 @@ $catIcons = [
 ];
 $defaultIcon = 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm4 17h.01';
 
-$viewAllUrl = '/category/audio';
+$viewAllUrl = '/category/smartphones';
 ?>
 <section class = 'shell mt-14 reveal' data-reveal aria-labelledby = 'categories-heading'>
 <?= \App\Core\View::partial( 'partials/section-head', [

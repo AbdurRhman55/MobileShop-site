@@ -64,24 +64,54 @@ final class Homepage {
     * @return array<int, array>
     */
     public static function categoryTiles( int $limit = 12 ): array {
-        return Database::fetchAll(
-            "WITH RECURSIVE category_tree AS (
-                SELECT id, id AS root_id FROM categories WHERE parent_id IS NULL AND status = 'active'
-                UNION ALL
-                SELECT child.id, tree.root_id FROM categories child
-                JOIN category_tree tree ON child.parent_id = tree.id
-                WHERE child.status = 'active'
-             )
-             SELECT root.*, COUNT(DISTINCT p.id) AS product_count
-             FROM categories root
-             JOIN category_tree tree ON tree.root_id = root.id
-             LEFT JOIN products p ON p.category_id = tree.id AND p.status = 'active' AND p.stock > 0
-             WHERE root.parent_id IS NULL AND root.status = 'active' AND root.is_active = 1
-             GROUP BY root.id
-             HAVING product_count > 0
-             ORDER BY root.sort_order ASC, root.position ASC, product_count DESC, root.name ASC
-             LIMIT " . max( 1, $limit )
+        // Gather every active, non-root category that has stocked products in
+        // its subtree, then drop pass-through wrappers (no own products and a
+        // single child carrying the exact same count). This surfaces the real
+        // shopping destinations (Smartphones, Samsung Phones, Infinix Phones,
+        // Android Tablets) instead of one generic root tile.
+        $rows = Database::fetchAll(
+            "SELECT c.*,
+                    (SELECT COUNT(*) FROM products p
+                      WHERE p.status = 'active' AND p.stock > 0 AND p.category_id = c.id) AS direct_count,
+                    (SELECT COUNT(*) FROM products p
+                      WHERE p.status = 'active' AND p.stock > 0
+                        AND p.category_id IN (
+                            SELECT cc.id FROM categories cc WHERE cc.id = c.id
+                            UNION ALL
+                            SELECT ch.id FROM categories ch WHERE ch.parent_id = c.id
+                            UNION ALL
+                            SELECT g.id FROM categories g JOIN categories ch ON g.parent_id = ch.id WHERE ch.parent_id = c.id
+                        )) AS product_count
+             FROM categories c
+             WHERE c.status = 'active' AND c.is_active = 1
+               AND c.parent_id IS NOT NULL AND c.parent_id > 0
+             ORDER BY product_count DESC, c.name ASC"
         );
+
+        $activeChildren = [];
+        foreach ( $rows as $row ) {
+            $pid = (int) $row['parent_id'];
+            $activeChildren[$pid][] = $row;
+        }
+
+        $out = [];
+        foreach ( $rows as $row ) {
+            $count = (int) $row['product_count'];
+            if ( $count <= 0 ) {
+                continue;
+            }
+            $children = $activeChildren[(int) $row['id']] ?? [];
+            if ( (int) $row['direct_count'] === 0 && count( $children ) === 1
+                 && (int) $children[0]['product_count'] === $count ) {
+                continue;
+            }
+            $out[] = $row;
+            if ( count( $out ) >= max( 1, $limit ) ) {
+                break;
+            }
+        }
+
+        return $out;
     }
 
     /** Audio products for the dedicated audio discovery strip. */

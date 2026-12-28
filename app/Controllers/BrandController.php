@@ -40,7 +40,7 @@ final class BrandController extends BaseController
         $autoTitle = sprintf('%s Mobile Phones Price in Pakistan%s', $brand['name'], $titleSuffix);
         $autoDesc  = $brand['intro']
             ? excerpt(strip_tags($brand['intro']), 155)
-            : 'Explore ' . $brand['name'] . ' phones at Lala Mobiles. Genuine devices with warranty and nationwide shipping via Soneri Bank transfer.';
+            : 'Explore ' . $brand['name'] . ' phones at Lala Mobiles. Genuine devices with warranty and nationwide shipping.';
 
         $seo = $this->resolveMeta(
             'brand',

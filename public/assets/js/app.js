@@ -173,16 +173,9 @@
 
     /* ----------------------------------------------------------- variant UI -- */
 
-    function bindVariants() {
-        var select = document.getElementById('variant-select');
-        if (!select) return;
-        select.addEventListener('change', function () {
-            var url = select.getAttribute('data-base-url');
-            var val = select.value;
-            // Variant URLs canonicalise to the base product — never index the variant.
-            window.location.href = val ? url + '?variant=' + encodeURIComponent(val) : url;
-        });
-    }
+    /* Variant switching is handled instantly (no reload) by ui.js initColorChips:
+       selecting a colour updates price, stock, WhatsApp link and the gallery
+       image in place. Nothing to bind here anymore. */
 
     /* --------------------------------------------------------------- init -- */
 
@@ -192,6 +185,5 @@
         bindAddToCart();
         trackBeginCheckout();
         trackPurchase();
-        bindVariants();
     });
 })();

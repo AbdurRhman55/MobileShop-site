@@ -1,0 +1,61 @@
+name: CI (pull requests)
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lint, build & bundle check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: none
+
+      - name: PHP syntax check
+        run: |
+          set -euo pipefail
+          find app config database bin routes.php -type f -name '*.php' -print0 \
+            | xargs -0 -n1 -P4 php -l >/dev/null
+          echo "PHP lint passed"
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies & build Tailwind CSS
+        run: |
+          npm ci
+          npm run build:css
+
+      - name: Prepare deploy bundle
+        run: node scripts/prepare-deploy.mjs
+
+      - name: Verify deploy bundle
+        run: |
+          set -euo pipefail
+          test -f deploy-dist/index.php
+          test -f deploy-dist/.htaccess
+          test -f deploy-dist/assets/css/app.css
+          test ! -e deploy-dist/config/.env
+          test ! -e deploy-dist/storage
+          test ! -e deploy-dist/uploads
+          grep -q "require __DIR__ . '/app/bootstrap.php';" deploy-dist/index.php
+          grep -q "require __DIR__ . '/routes.php';" deploy-dist/index.php
+          ! grep -rq --binary-files=without-match 'papayawhip-wren-896516' deploy-dist
+          echo "CI checks passed"

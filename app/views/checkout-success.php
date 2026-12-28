@@ -1,6 +1,6 @@
 <?php
 /**
- * Order confirmation — Soneri Bank only with WhatsApp proof submission & Modal.
+ * Order confirmation - bank transfer only with WhatsApp proof submission & Modal.
  *
  * @var array $order @var array $items @var array $payment
  */
@@ -21,16 +21,8 @@ $payload = json_encode([
 ], JSON_UNESCAPED_SLASHES);
 
 $pay = $payment ?? \App\Models\Payment::summary($order);
-$bank = \App\Models\Payment::bankDetails();
-$instructions = \App\Models\Payment::instructions('bank_transfer');
 
-$waMessage = rawurlencode(
-    "Salam Lala Mobiles! I have placed Order #{$order['reference']} for " . price((float) $order['total']) . ".\n"
-    . "Customer: {$order['customer_name']}\n"
-    . "Phone: {$order['phone']}\n"
-    . "Payment: Soneri Bank Transfer (PK62SONE0000320013557234)\n"
-    . "I am sharing my payment screenshot here for priority verification."
-);
+$waMessage = rawurlencode(\App\Models\Order::whatsAppMessage($order, $items));
 $waUrl = "https://wa.me/923005970504?text={$waMessage}";
 ?>
 <div class="shell pb-24 pt-10" data-ga-purchase="<?= e($payload) ?>">
@@ -62,13 +54,13 @@ $waUrl = "https://wa.me/923005970504?text={$waMessage}";
                     <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-extrabold text-white">
                         <span>⚡ Priority Verification</span>
                     </span>
-                    <h3 class="mt-1 text-[16px] font-extrabold text-slate-900">Send Screenshot on WhatsApp</h3>
-                    <p class="text-[12.5px] text-slate-600">Share your bank receipt on <strong>+92 300 5970504</strong> for swift dispatch.</p>
+                    <h3 class="mt-1 text-[16px] font-extrabold text-slate-900">Get bank details on WhatsApp</h3>
+                    <p class="text-[12.5px] text-slate-600">Open the chat to receive the bank account details, complete the transfer, then send your payment screenshot for swift dispatch.</p>
                 </div>
                 <a href="<?= e($waUrl) ?>" target="_blank" rel="noopener noreferrer"
                    class="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#25D366] px-5 py-3 text-[14px] font-extrabold text-white shadow-md transition-all hover:bg-[#20ba59] hover:shadow-lg">
                     <svg viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm.01 1.67c4.54 0 8.24 3.7 8.24 8.24 0 2.2-.86 4.27-2.42 5.82-1.55 1.56-3.62 2.42-5.82 2.42-1.42 0-2.81-.37-4.04-1.08l-.29-.17-3.01.79.8-2.93-.19-.3a8.21 8.21 0 0 1-1.26-4.31c0-4.54 3.7-8.24 8.24-8.24zm4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.4-1.76-.15-.25-.02-.39.11-.51.11-.11.25-.29.38-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.43.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.08.15-1.18-.06-.1-.23-.17-.48-.29z"/></svg>
-                    Send on WhatsApp
+                    Open WhatsApp
                 </a>
             </div>
         </div>
@@ -79,7 +71,7 @@ $waUrl = "https://wa.me/923005970504?text={$waMessage}";
         <div class="card overflow-hidden lg:col-span-7">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-6 py-4">
                 <h2 class="text-[15px] font-extrabold text-ink">Order Summary</h2>
-                <span class="badge badge-soft px-2.5 py-1 !text-[11.5px]">Soneri Bank Transfer</span>
+                <span class="badge badge-soft px-2.5 py-1 !text-[11.5px]">Bank Transfer</span>
             </div>
 
             <ul class="divide-y divide-line px-6">
@@ -124,7 +116,7 @@ $waUrl = "https://wa.me/923005970504?text={$waMessage}";
             <div class="border-t border-line bg-surface/50 p-4">
                 <p class="text-[12px] font-bold text-ink-muted uppercase tracking-wider">Payment Proof Attached</p>
                 <div class="mt-2 flex items-center gap-3">
-                    <a href="<?= e($order['payment_screenshot']) ?>" target="_blank" rel="noopener noreferrer"
+                    <a href="/order/<?= (int) $order['id'] ?>/proof" target="_blank" rel="noopener noreferrer"
                        class="inline-flex items-center gap-2 text-[13px] font-bold text-electric-700 hover:underline">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                         View Attached Screenshot
@@ -135,27 +127,33 @@ $waUrl = "https://wa.me/923005970504?text={$waMessage}";
             <?php endif; ?>
         </div>
 
-        <!-- Payment instructions & details -->
+        <!-- Payment steps (bank details are shared in the WhatsApp chat) -->
         <aside class="space-y-5 lg:col-span-5">
             <section class="card p-6">
                 <div class="flex items-center justify-between">
-                    <h2 class="text-[15px] font-extrabold text-ink">Soneri Bank Transfer</h2>
+                    <h2 class="text-[15px] font-extrabold text-ink">How to pay</h2>
                     <span class="badge bg-gold-400 px-2 py-1 text-[11px] text-navy-900">Awaiting Verification</span>
                 </div>
 
-                <div class="mt-4 rounded-xl border border-line bg-surface p-4 text-[13px] leading-relaxed text-ink">
-                    <dl class="space-y-2">
-                        <div class="flex justify-between gap-3"><dt class="text-ink-muted">Bank</dt><dd class="font-bold text-ink">Soneri Bank</dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-ink-muted">Account Title</dt><dd class="font-bold text-ink">Lala Mobiles</dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-ink-muted">Account / IBAN</dt><dd class="break-all font-mono font-bold text-electric-800">PK62SONE0000320013557234</dd></div>
-                        <div class="flex justify-between gap-3 border-t border-line/60 pt-2"><dt class="text-ink-muted">WhatsApp Support</dt><dd class="font-bold text-emerald-700">+92 300 5970504</dd></div>
-                    </dl>
-                </div>
+                <ol class="mt-4 space-y-3 text-[13px] leading-relaxed text-ink">
+                    <li class="flex gap-2.5">
+                        <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-electric-600 text-[11px] font-extrabold text-white">1</span>
+                        <span>Tap the WhatsApp button — we send you the official bank account details in the chat.</span>
+                    </li>
+                    <li class="flex gap-2.5">
+                        <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-electric-600 text-[11px] font-extrabold text-white">2</span>
+                        <span>Transfer <strong><?= price((float) $order['total']) ?></strong> from any bank app or wallet (Easypaisa / JazzCash / 1Link).</span>
+                    </li>
+                    <li class="flex gap-2.5">
+                        <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-electric-600 text-[11px] font-extrabold text-white">3</span>
+                        <span>Send the payment screenshot on WhatsApp (or upload it from your order page) — we verify and dispatch fast.</span>
+                    </li>
+                </ol>
 
                 <a href="<?= e($waUrl) ?>" target="_blank" rel="noopener noreferrer"
                    class="btn btn-primary btn-md btn-block mt-4 flex items-center justify-center gap-2 !bg-[#25D366] hover:!bg-[#20ba59] !text-white border-none shadow-sm">
                     <svg viewBox="0 0 24 24" fill="currentColor" class="h-4.5 w-4.5"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm.01 1.67c4.54 0 8.24 3.7 8.24 8.24 0 2.2-.86 4.27-2.42 5.82-1.55 1.56-3.62 2.42-5.82 2.42-1.42 0-2.81-.37-4.04-1.08l-.29-.17-3.01.79.8-2.93-.19-.3a8.21 8.21 0 0 1-1.26-4.31c0-4.54 3.7-8.24 8.24-8.24zm4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.4-1.76-.15-.25-.02-.39.11-.51.11-.11.25-.29.38-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.43.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.08.15-1.18-.06-.1-.23-.17-.48-.29z"/></svg>
-                    Send Receipt on WhatsApp
+                    Open WhatsApp
                 </a>
                 <p class="mt-2 text-center text-[11.5px] text-ink-muted">Verification is done swiftly during business hours.</p>
             </section>
@@ -165,7 +163,7 @@ $waUrl = "https://wa.me/923005970504?text={$waMessage}";
                 <ol class="mt-4 space-y-4">
                     <?php
                     $steps = [
-                        ['Payment verification', 'Our team checks your Soneri Bank deposit or online receipt.'],
+                        ['Payment verification', 'Our team checks your bank transfer receipt.'],
                         ['Testing & packing', 'Your handset is tested, sanitised and securely packed with warranty documentation.'],
                         ['Dispatch & tracking', 'Shipped via insured courier and tracking number sent to your phone/WhatsApp.'],
                     ];
@@ -190,7 +188,7 @@ $waUrl = "https://wa.me/923005970504?text={$waMessage}";
     </div>
 
     <p class="mx-auto mt-6 max-w-md text-center text-[12.5px] text-ink-muted">
-        Need assistance? WhatsApp or call us anytime at <a href="tel:+923005970504" class="font-bold text-electric-700 hover:underline">+92 300 5970504</a>.
+        Need assistance? <a href="https://wa.me/923005970504" target="_blank" rel="noopener noreferrer" class="font-bold text-electric-700 hover:underline">Chat with us on WhatsApp</a> or <a href="tel:+923005970504" class="font-bold text-electric-700 hover:underline">call us</a>.
     </p>
 </div>
 
@@ -235,27 +233,26 @@ $waUrl = "https://wa.me/923005970504?text={$waMessage}";
             </div>
         </div>
 
-        <!-- Soneri Bank Reminder Box -->
+        <!-- Payment reminder box (bank details are shared in the WhatsApp chat) -->
         <div class="mt-3.5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-left">
             <div class="flex items-center justify-between border-b border-slate-200/80 pb-2.5">
-                <span class="text-[12px] font-extrabold uppercase tracking-wide text-slate-700">Soneri Bank Limited</span>
+                <span class="text-[12px] font-extrabold uppercase tracking-wide text-slate-700">Payment via Bank Transfer</span>
                 <span class="text-[14px] font-black text-slate-900"><?= price((float)$order['total']) ?></span>
             </div>
             <div class="mt-2 text-[12.5px] space-y-1 text-slate-700">
-                <p><strong>Account Title:</strong> Lala Mobiles</p>
-                <p class="font-mono font-bold text-electric-700 break-all"><strong>IBAN:</strong> PK62SONE0000320013557234</p>
+                <p>Open the WhatsApp chat to receive the official bank account details, complete the transfer, then share your payment screenshot.</p>
             </div>
         </div>
 
         <!-- Prominent WhatsApp Action CTA -->
         <div class="mt-5 text-center">
             <p class="text-[13px] font-semibold text-slate-700 mb-3">
-                For fastest order dispatch, please send your payment screenshot on WhatsApp:
+                Tap below to receive the bank details and send your payment screenshot:
             </p>
             <a href="<?= e($waUrl) ?>" target="_blank" rel="noopener noreferrer"
                class="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-[#25D366] py-3.5 px-6 text-[15px] font-extrabold text-white shadow-lg transition-transform hover:scale-[1.02] hover:bg-[#20ba59]">
                 <svg viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm.01 1.67c4.54 0 8.24 3.7 8.24 8.24 0 2.2-.86 4.27-2.42 5.82-1.55 1.56-3.62 2.42-5.82 2.42-1.42 0-2.81-.37-4.04-1.08l-.29-.17-3.01.79.8-2.93-.19-.3a8.21 8.21 0 0 1-1.26-4.31c0-4.54 3.7-8.24 8.24-8.24zm4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.4-1.76-.15-.25-.02-.39.11-.51.11-.11.25-.29.38-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.43.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.08.15-1.18-.06-.1-.23-.17-.48-.29z"/></svg>
-                Send Screenshot on WhatsApp (+92 300 5970504)
+                Send Screenshot on WhatsApp
             </a>
 
             <button type="button" onclick="document.getElementById('order-success-modal').remove()"

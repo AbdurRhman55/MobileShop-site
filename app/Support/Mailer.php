@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support;
 
-use App\Models\Payment;
 use App\Seo\SeoSettings;
 
 final class Mailer
@@ -19,7 +18,6 @@ final class Mailer
             return false;
         }
 
-        $bank = Payment::bankDetails();
         $siteName = (string) SeoSettings::get('organization_name', 'Lala Mobiles');
         $siteUrl = (string) SeoSettings::get('canonical_domain', 'https://www.lalamobiles.pk');
         $fromEmail = (string) SeoSettings::get('organization_email', 'orders@lalamobiles.pk');
@@ -49,9 +47,10 @@ final class Mailer
             $itemsText .= sprintf("- %s x %d = Rs %s\n", $name, $qty, number_format($lineTotal, 0));
         }
 
-        $waMsg = rawurlencode(
-            "Salam Lala Mobiles! I have placed Order #{$order['reference']} for Rs " . number_format((float)$order['total'], 0) . ". Customer: {$order['customer_name']}. Please verify my payment screenshot."
-        );
+        $waItems = !empty($order['id'])
+            ? \App\Models\Order::items((int) $order['id'])
+            : $items;
+        $waMsg = rawurlencode(\App\Models\Order::whatsAppMessage($order, $waItems));
         $waLink = "https://wa.me/923005970504?text={$waMsg}";
 
         $htmlBody = <<<HTML
@@ -110,18 +109,16 @@ HTML
         </table>
 
         <div class="bank-box">
-            <h3 style="margin:0 0 10px;font-size:16px;color:#1d4ed8;">💳 Official Bank Payment Details</h3>
-            <p style="margin:0 0 8px;font-size:14px;"><strong>Bank:</strong> Soneri Bank</p>
-            <p style="margin:0 0 8px;font-size:14px;"><strong>Account Name:</strong> Lala Mobiles</p>
-            <p style="margin:0 0 12px;font-size:15px;font-family:monospace;background:#ffffff;padding:8px 12px;border-radius:6px;border:1px solid #cbd5e1;display:inline-block;"><strong>Account / IBAN:</strong> PK62SONE0000320013557234</p>
+            <h3 style="margin:0 0 10px;font-size:16px;color:#1d4ed8;">💳 How to complete your payment</h3>
+            <p style="margin:0 0 8px;font-size:14px;"><strong>Payment method:</strong> Bank transfer (COD is not available)</p>
             <p style="margin:8px 0 0;font-size:13.5px;color:#334155;line-height:1.5;">
-                Please transfer <strong>Rs 
+                Open the WhatsApp chat below — we will send you the official <strong>bank account details</strong> there. Please transfer <strong>Rs 
 HTML
         . number_format((float)$order['total'], 0) . <<<HTML
-</strong> to the above Soneri Bank account. If you haven't uploaded your payment screenshot, please send it to us directly on WhatsApp for priority processing.
+</strong> from any bank app or wallet (Easypaisa / JazzCash / 1Link), then send us the payment screenshot for priority verification. You can also upload it from your order page.
             </p>
             <div style="text-align:center;margin-top:16px;">
-                <a href="{$waLink}" class="btn-wa">📲 Send Screenshot on WhatsApp (+92 300 5970504)</a>
+                <a href="{$waLink}" class="btn-wa">📲 Get bank details on WhatsApp</a>
             </div>
         </div>
 
@@ -134,7 +131,7 @@ HTML
     </div>
 
     <div class="footer">
-        <p style="margin:0 0 6px;">Need help? WhatsApp / Call us at <strong>{$phone}</strong></p>
+        <p style="margin:0 0 6px;">Need help? Call us at <strong>{$phone}</strong></p>
         <p style="margin:0;">&copy; {$siteName}. All rights reserved.</p>
     </div>
 </div>
@@ -148,14 +145,13 @@ HTML;
             . "Thank you for placing order #{$order['reference']} with {$siteName}.\n\n"
             . "Total Amount: Rs " . number_format((float)$order['total'], 0) . "\n\n"
             . "Items:\n" . $itemsText . "\n"
-            . "PAYMENT DETAILS (SONERI BANK ONLY):\n"
-            . "Bank Name: Soneri Bank\n"
-            . "Account Title: Lala Mobiles\n"
-            . "Account Number / IBAN: PK62SONE0000320013557234\n\n"
-            . "Please send your payment screenshot on WhatsApp at +92 300 5970504 for quick verification.\n\n"
+            . "PAYMENT (BANK TRANSFER):\n"
+            . "Open the WhatsApp chat (link below) — we send you the official bank account details there.\n"
+            . "Transfer the amount from any bank app or wallet (Easypaisa / JazzCash / 1Link), then send us the payment screenshot\n"
+            . "on WhatsApp or upload it from your order page for quick verification.\n\n"
             . "Delivery Address: {$order['address']}, {$order['city']}\n"
             . "Phone: {$order['phone']}\n\n"
-            . "{$siteName} Support: +92 300 5970504\n";
+            . "{$siteName} Support: {$phone}\n";
 
         // Try sending via mail()
         $boundary = 'bnd_' . bin2hex(random_bytes(8));

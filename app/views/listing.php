@@ -149,7 +149,7 @@ $brandCount = ( int ) ( $brand[ 'product_count' ] ?? 0 );
 <label for = 'f-condition' class = 'mb-1.5 block text-[13px] font-bold text-ink'>Condition</label>
 <select id = 'f-condition' name = 'condition' class = 'input' data-filter-auto>
 <option value = ''>All conditions</option>
-<?php foreach ( [ 'new' => 'New', 'used' => 'Used', 'refurbished' => 'Refurbished' ] as $val => $label ): ?>
+<?php foreach ( [ 'new' => 'New' ] as $val => $label ): ?>
 <option value = "<?= $val ?>" <?= ( $activeFilters[ 'condition' ] ?? '' ) === $val ? 'selected' : '' ?>><?= $label ?></option>
 <?php endforeach;
 ?>
@@ -167,9 +167,6 @@ $brandCount = ( int ) ( $brand[ 'product_count' ] ?? 0 );
 <?php foreach ( [ 4, 3, 2 ] as $rating ): ?><option value = "<?= $rating ?>" <?= ( string ) ( $activeFilters[ 'rating' ] ?? '' ) === ( string ) $rating ? 'selected' : '' ?>><?= $rating ?> stars and up</option><?php endforeach;
 ?>
 </select>
-<label class = 'mt-3 flex items-center gap-2 text-sm text-ink-muted'>
-<input type = 'checkbox' name = 'discount' value = '1' <?= !empty( $activeFilters[ 'discount' ] ) ? 'checked' : '' ?> class = 'h-4 w-4 rounded border-line accent-electric-600'> On sale
-</label>
 </fieldset>
 
 <fieldset>

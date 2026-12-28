@@ -542,12 +542,27 @@
         });
     }
 
+    /* Every compare button for a product (cards, PDP CTA, sticky bar) shares
+     * one painted state, so toggling one updates them all. */
+    function paintCompare(productId, active) {
+        $$('[data-compare-toggle][data-product-id="' + productId + '"]').forEach(function (b) {
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            b.classList.toggle('is-active', active);
+            var lbl = b.querySelector('[data-compare-label]');
+            if (lbl) lbl.textContent = active ? 'Compared' : 'Compare';
+            else b.textContent = active ? 'Compared' : 'Compare';
+        });
+    }
+
     function toggleCompare(btn) {
+        var id = btn.getAttribute('data-product-id') || '0';
+        if (btn.getAttribute('data-busy') === '1') return;
+        btn.setAttribute('data-busy', '1');
+        btn.setAttribute('aria-busy', 'true');
         var body = new URLSearchParams();
-        body.set('product_id', btn.getAttribute('data-product-id') || '0');
+        body.set('product_id', id);
         body.set('_token', CSRF);
         body.set('ajax', '1');
-        btn.disabled = true;
         fetch('/compare/toggle', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
@@ -557,11 +572,13 @@
         }).then(function (result) {
             if (!result.ok || result.data.error) { toast(result.data.error || 'Could not update comparison.', 'error'); return; }
             var active = !!result.data.active;
-            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-            btn.textContent = active ? 'Compared' : 'Compare';
+            paintCompare(id, active);
             toast(active ? 'Added to comparison' : 'Removed from comparison');
         }).catch(function () { toast('Network error — please try again.', 'error'); })
-            .finally(function () { btn.disabled = false; });
+            .finally(function () {
+                btn.removeAttribute('data-busy');
+                btn.removeAttribute('aria-busy');
+            });
     }
 
     /* -------------------------------------------------------- carousel -- */
@@ -613,27 +630,428 @@
 
     /* ------------------------------------------------- product page -- */
 
-    /** Gallery: swap the main image when a thumbnail is chosen. */
+    /**
+     * Colour swatch helpers.
+     *
+     * Colour chips let shoppers switch variants the way big e-commerce sites
+     * do: one tap updates the price, stock, WhatsApp link AND the main image
+     * (matched by alt-text) — no reload.
+     */
+    var COLOR_HEX = {
+        black: '#141414', graphite: '#3c3f43', charcoal: '#36393d', titanium: '#8a8d91',
+        grey: '#9aa0a6', gray: '#9aa0a6', silver: '#c9ced4', white: '#f6f6f7', cream: '#f3ead7',
+        blue: '#2f6fed', navy: '#1f3a68', green: '#2e7d51', olive: '#6b6f3a', mint: '#a9dcc3',
+        red: '#d33a3a', maroon: '#7a2530', pink: '#ec7fb0', purple: '#7a5cf0', violet: '#7a5cf0',
+        gold: '#d9b45b', yellow: '#ecc94b', orange: '#e8843c', brown: '#8a5a3b', beige: '#e7ddc7',
+        lavender: '#c7bde8', sandstone: '#d9c3a1', bluegray: '#8fa3b8',
+        'cloud blue': '#b8d4ec', 'forest green': '#2f6b45', 'rose gold': '#e0a899',
+        'blue gray': '#8fa3b8'
+    };
+
+    /** Pick a swatch colour for a phrase like "Titanium Black" → #141414. */
+    function chipHex(phrase) {
+        var p = String(phrase || '').toLowerCase().trim();
+        if (COLOR_HEX[p]) return COLOR_HEX[p];
+        var parts = p.split(/[\s\/—–-]+/).filter(Boolean);
+        // Multi-word colour names first ("cloud blue", "rose gold").
+        for (var i = parts.length - 2; i >= 0; i -= 1) {
+            var pair = parts[i] + ' ' + parts[i + 1];
+            if (COLOR_HEX[pair]) return COLOR_HEX[pair];
+        }
+        // Then single words from the end: the colour name trails the config
+        // ("8GB / 256GB — Titanium Black" → Black, not Titanium).
+        for (var j = parts.length - 1; j >= 0; j -= 1) {
+            if (COLOR_HEX[parts[j]]) return COLOR_HEX[parts[j]];
+        }
+        return '#d7dbe2';
+    }
+
+    /** Score how well an image (alt + src) matches a colour phrase. */
+    function colorImageScore(alt, src, phrase) {
+        var hay = (String(alt || '') + ' ' + String(src || '')).toLowerCase();
+        var p = String(phrase || '').toLowerCase().trim();
+        var words = p.split(/\s+/).filter(Boolean);
+        if (!words.length) return 0;
+        if (hay.indexOf(p) !== -1) return 10 + words.length; /* full phrase hit */
+        var hits = 0;
+        for (var i = 0; i < words.length; i += 1) {
+            if (hay.indexOf(words[i]) !== -1) hits += 1;
+        }
+        return hits; /* partial (longest-word) match; 0 = nothing */
+    }
+
+    /**
+     * Score a gallery thumbnail. The real description lives in data-alt — the
+     * <img> itself is decorative (alt="") — so score button attrs, not the img.
+     */
+    function thumbScore(btn, phrase) {
+        return colorImageScore(btn.getAttribute('data-alt') || '', btn.getAttribute('data-src') || '', phrase);
+    }
+
+    /** Thumb button → the <li> rail item that gets shown/hidden when filtering. */
+    function thumbItem(btn) {
+        return btn.closest ? btn.closest('li') : btn.parentNode;
+    }
+
+    /** Whether a thumb currently participates in the gallery (colour filter on). */
+    function thumbVisible(btn) {
+        var item = thumbItem(btn);
+        return !item || !item.hidden;
+    }
+
+    /**
+     * Colour filter: the thumbnail rail shows only the photos of this colour
+     * (red chip → every red shot of the same product, white → white shots).
+     * Photos without any colour label keep the full gallery, so unlabelled
+     * catalogues behave exactly as before. Returns the best matching thumb
+     * (null = nothing matched).
+     */
+    function filterGalleryTo(phrase) {
+        var thumbs = $$('[data-gallery-thumb]');
+        if (!thumbs.length) return null;
+        var p = String(phrase || '').trim();
+        if (!p) return null;
+
+        /* Every OTHER colour offered on this product. A shared word must not
+           keep a wrong colour in the rail ("Titanium Black" vs "Titanium
+           Grey" both contain "titanium"), so each photo is attributed to the
+           colour that scores it HIGHEST — winner takes it, ties stay (a photo
+           that suits two colours keeps showing for both). */
+        var others = [];
+        $$('[data-color-key]').forEach(function (chip) {
+            var l = chip.getAttribute('data-label') || '';
+            if (l && l !== p) others.push(l);
+        });
+
+        var best = null, bestScore = 0, matched = 0;
+        thumbs.forEach(function (t) {
+            var score = thumbScore(t, p);
+            var hide = false;
+            for (var i = 0; i < others.length; i += 1) {
+                if (thumbScore(t, others[i]) > score) { hide = true; break; }
+            }
+            var item = thumbItem(t);
+            if (item) item.hidden = hide;
+            if (!hide && score > 0) {
+                matched += 1;
+                if (score > bestScore) { bestScore = score; best = t; }
+            }
+        });
+        if (!matched) { /* no labelled photo — restore the whole gallery */
+            thumbs.forEach(function (t) {
+                var item = thumbItem(t);
+                if (item) item.hidden = false;
+            });
+            return null;
+        }
+        return best;
+    }
+
+    /** Feature a thumbnail on the stage (main image + thumb highlight + counter). */
+    function showThumbOnStage(btn) {
+        var main = document.getElementById('gallery-main');
+        if (!main || !btn) return;
+        var src = btn.getAttribute('data-src');
+        if (!src) return;
+        if (typeof main.animate === 'function' && !reduced) {
+            main.animate([{ opacity: 0.3 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+        }
+        main.src = src;
+        var alt = btn.getAttribute('data-alt');
+        if (alt) main.alt = alt;
+        var thumbs = $$('[data-gallery-thumb]');
+        main.setAttribute('data-gallery-index', String(thumbs.indexOf(btn)));
+        thumbs.forEach(function (b) {
+            var on = b === btn;
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            b.classList.toggle('is-active', on);
+        });
+        var counter = $('[data-gallery-counter]');
+        if (counter) {
+            var vis = thumbs.filter(thumbVisible);
+            var pos = vis.indexOf(btn);
+            if (pos === -1) { vis.push(btn); pos = vis.length - 1; }
+            counter.textContent = (pos + 1) + ' / ' + vis.length;
+        }
+    }
+
+    /* ------------------------------------------------------ variants -- */
+
+    var PDP_DATA = null;
+    var PDP_CURRENT = '';
+
+    /** Variant matrix embedded by the product view (#pdp-variant-data). */
+    function pdpData() {
+        if (PDP_DATA !== null) return PDP_DATA;
+        PDP_DATA = {};
+        var node = document.getElementById('pdp-variant-data');
+        if (node) {
+            try {
+                var parsed = JSON.parse(node.textContent || '{}');
+                if (parsed && typeof parsed === 'object') PDP_DATA = parsed;
+            } catch (e) { PDP_DATA = {}; }
+        }
+        return PDP_DATA;
+    }
+
+    /** Mark the colour tile + storage pill that match the current variant. */
+    function setTileState() {
+        var data = pdpData();
+        var cur = data[PDP_CURRENT] || null;
+        $$('[data-variant-choice]').forEach(function (el) {
+            var isColor = el.hasAttribute('data-color-key');
+            var key = isColor
+                ? (el.getAttribute('data-color-key') || '')
+                : (el.getAttribute('data-config-key') || '');
+            var on = !!cur && (isColor
+                ? (cur.color_key || '') === key
+                : (cur.config_key || '') === key);
+            el.classList.toggle('is-active', on);
+            if (on) el.setAttribute('aria-current', 'true');
+            else el.removeAttribute('aria-current');
+        });
+    }
+
+    /** Filter + feature the gallery photo that matches a colour phrase. */
+    function syncGalleryToColour(phrase) {
+        var main = document.getElementById('gallery-main');
+        if (!main) return;
+        var best = phrase ? filterGalleryTo(phrase) : null;
+        if (!best && phrase) {
+            var fbScore = 0;
+            $$('[data-gallery-thumb]').forEach(function (t) {
+                var score = thumbScore(t, phrase);
+                if (score > fbScore) { fbScore = score; best = t; }
+            });
+        }
+        if (!best) {
+            var vis = $$('[data-gallery-thumb]').filter(thumbVisible);
+            if (vis.length) best = vis[0];
+        }
+        if (best) showThumbOnStage(best);
+    }
+
+    /**
+     * Apply a variant (colour + storage combination) in place: price, saving,
+     * stock, Add to Cart state, qty cap, WhatsApp deep link, active tiles,
+     * gallery colour filter and the shareable ?variant= URL.
+     */
+    function applyVariant(id, initial) {
+        var data = pdpData();
+        var key = String(id);
+        var v = data[key];
+        if (!v) return;
+        PDP_CURRENT = key;
+
+        var page = $('.pdp-page');
+        if (page) page.setAttribute('data-current-variant', key);
+
+        $$('[data-variant-input]').forEach(function (input) { input.value = key; });
+        setTileState();
+
+        /* Price + saving */
+        var priceNum = parseInt(v.price, 10);
+        var priceTxt = v.price_display || ('Rs ' + (isNaN(priceNum) ? '' : priceNum));
+        $$('[data-price-value]').forEach(function (node) {
+            node.textContent = priceTxt;
+            node.setAttribute('data-price-value', String(isNaN(priceNum) ? '' : priceNum));
+        });
+        $$('[data-price-main]').forEach(function (node) {
+            node.classList.toggle('is-sale', !!v.has_saving);
+        });
+        $$('[data-old-price]').forEach(function (node) {
+            node.textContent = v.normal_display || '';
+            if (v.has_saving) node.removeAttribute('hidden');
+            else node.setAttribute('hidden', 'hidden');
+        });
+        var pct = parseInt(v.save_pct, 10) || 0;
+        $$('[data-save-pct]').forEach(function (node) {
+            node.textContent = pct + '% OFF';
+            if (v.has_saving && pct > 0) node.removeAttribute('hidden');
+            else node.setAttribute('hidden', 'hidden');
+        });
+        $$('[data-save-note]').forEach(function (node) {
+            node.textContent = v.has_saving ? ('You save ' + (v.save_display || '')) : '';
+            if (v.has_saving) node.removeAttribute('hidden');
+            else node.setAttribute('hidden', 'hidden');
+        });
+
+        /* Stock state, labels, scarcity, buttons, qty cap */
+        var stockNum = parseInt(v.stock, 10);
+        var inStock = !!v.in_stock && !isNaN(stockNum) && stockNum > 0;
+        $$('[data-stock-state]').forEach(function (node) {
+            node.setAttribute('data-stock-state', inStock ? 'in' : 'out');
+        });
+        $$('[data-stock-pill]').forEach(function (node) {
+            node.setAttribute('data-state', inStock ? 'in' : 'out');
+        });
+        $$('[data-stock-label]').forEach(function (node) {
+            node.textContent = inStock ? 'In stock' : 'Out of stock';
+        });
+        $$('[data-low-stock]').forEach(function (node) {
+            if (inStock && stockNum <= 3) {
+                node.textContent = 'Only ' + stockNum + ' left in stock';
+                node.removeAttribute('hidden');
+            } else {
+                node.textContent = '';
+                node.setAttribute('hidden', 'hidden');
+            }
+        });
+        $$('[data-variant-add]').forEach(function (btn) {
+            if (inStock) btn.removeAttribute('disabled');
+            else btn.setAttribute('disabled', 'disabled');
+        });
+        $$('[data-qty-input]').forEach(function (input) {
+            if (!inStock) return;
+            var cap = Math.min(10, stockNum);
+            input.max = String(cap);
+            var cur = parseInt(input.value, 10) || 1;
+            if (cur > cap) input.value = String(cap);
+        });
+
+        /* WhatsApp links + selected option labels */
+        if (v.wa) $$('[data-wa-link]').forEach(function (link) { link.setAttribute('href', v.wa); });
+        $$('[data-selected-color-name]').forEach(function (node) { node.textContent = v.color_label || ''; });
+        $$('[data-selected-config-name]').forEach(function (node) { node.textContent = v.config_label || ''; });
+
+        /* Gallery follows the chosen colour. */
+        syncGalleryToColour(v.color_label || v.label || '');
+
+        /* Keep the URL shareable without reloading. */
+        if (!initial && v.url && window.history && window.history.replaceState) {
+            try { window.history.replaceState(null, '', v.url); } catch (e) { /* ignore */ }
+        }
+    }
+
+    function initVariants() {
+        var data = pdpData();
+        var choices = $$('[data-variant-choice]');
+        var input = $('[data-variant-input]');
+        var initialId = input ? String(input.value || '') : '';
+        if (data[initialId]) PDP_CURRENT = initialId;
+
+        choices.forEach(function (el) {
+            el.addEventListener('click', function (event) {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                event.preventDefault();
+                var isColor = el.hasAttribute('data-color-key');
+                var key = isColor
+                    ? (el.getAttribute('data-color-key') || '')
+                    : (el.getAttribute('data-config-key') || '');
+                var cur = data[PDP_CURRENT] || {};
+                var pool = [];
+                Object.keys(data).forEach(function (id) {
+                    var v = data[id];
+                    if (!v) return;
+                    if (isColor) {
+                        if ((v.color_key || '') === key && (cur.config_key || '') === (v.config_key || '')) pool.push(v);
+                    } else if ((v.config_key || '') === key && (cur.color_key || '') === (v.color_key || '')) {
+                        pool.push(v);
+                    }
+                });
+                if (!pool.length) {
+                    Object.keys(data).forEach(function (id) {
+                        var v = data[id];
+                        if (!v) return;
+                        if (isColor ? (v.color_key || '') === key : (v.config_key || '') === key) pool.push(v);
+                    });
+                }
+                if (!pool.length) return;
+                var pick = pool.filter(function (v) { return v.in_stock; })[0] || pool[0];
+                if (pick) applyVariant(pick.id, false);
+            });
+        });
+
+        if (!choices.length) return;
+
+        /* Page opened on a specific configuration (?variant= or default):
+           make the rail match its colour immediately without touching the URL
+           or overwriting the server-rendered price/stock. */
+        if (PDP_CURRENT && data[PDP_CURRENT]) {
+            setTileState();
+            var cur = data[PDP_CURRENT];
+            syncGalleryToColour(cur.color_label || cur.label || '');
+        } else {
+            var active = choices.filter(function (el) { return el.classList.contains('is-active'); })[0];
+            if (active) syncGalleryToColour(active.getAttribute('data-label') || '');
+        }
+    }
+
+    /**
+     * Gallery: tap a thumbnail to swap the main image. On mobile the thumbnails
+     * form a vertical rail beside the hero image; the hero auto-advances every
+     * ~3.2s until the shopper interacts (tap/swipe), then rests for 8s.
+     */
     function initGallery() {
         var main = document.getElementById('gallery-main');
         if (!main) return;
-        $$('[data-gallery-thumb]').forEach(function (btn) {
+        var thumbs = $$('[data-gallery-thumb]');
+
+        var pausedUntil = 0;
+        function markInteraction() { pausedUntil = Date.now() + 8000; }
+
+        function selectThumb(i) {
+            if (!thumbs.length) return;
+            if (i < 0) i = thumbs.length - 1;
+            if (i >= thumbs.length) i = 0;
+            showThumbOnStage(thumbs[i]);
+        }
+
+        /* Move to the next/previous VISIBLE photo — the colour filter may hide
+           part of the rail, so rotation and swipe never land on a hidden shot. */
+        function step(dir) {
+            var vis = thumbs.filter(thumbVisible);
+            if (!vis.length) return;
+            var cur = thumbs[parseInt(main.getAttribute('data-gallery-index'), 10) || 0];
+            var pos = vis.indexOf(cur);
+            if (pos === -1) {
+                showThumbOnStage(vis[dir > 0 ? 0 : vis.length - 1]);
+                return;
+            }
+            var next = pos + dir;
+            if (next < 0) next = vis.length - 1;
+            if (next >= vis.length) next = 0;
+            showThumbOnStage(vis[next]);
+        }
+
+        thumbs.forEach(function (btn, i) {
             btn.addEventListener('click', function () {
-                var src = btn.getAttribute('data-src');
-                if (!src) return;
-                main.src = src;
-                var alt = btn.getAttribute('data-alt');
-                if (alt) main.alt = alt;
-                $$('[data-gallery-thumb]').forEach(function (b) {
-                    b.setAttribute('aria-pressed', 'false');
-                    b.classList.remove('border-electric-500');
-                    b.classList.add('border-line');
-                });
-                btn.setAttribute('aria-pressed', 'true');
-                btn.classList.remove('border-line');
-                btn.classList.add('border-electric-500');
+                markInteraction();
+                selectThumb(i);
             });
         });
+
+        /* Prev / next arrows on the stage (desktop; hidden on small screens). */
+        var prevBtn = $('[data-gallery-prev]');
+        var nextBtn = $('[data-gallery-next]');
+        if (prevBtn) prevBtn.addEventListener('click', function () { markInteraction(); step(-1); });
+        if (nextBtn) nextBtn.addEventListener('click', function () { markInteraction(); step(1); });
+
+        /* Auto-rotate (pauses after any interaction, honours reduced motion). */
+        if (!reduced && thumbs.length > 1) {
+            setInterval(function () {
+                if (document.hidden || Date.now() < pausedUntil) return;
+                if (thumbs.filter(thumbVisible).length < 2) return;
+                var stage = document.getElementById('gallery-stage');
+                if (stage && stage.matches(':hover')) return;
+                step(1);
+            }, 3200);
+        }
+
+        /* Swipe left/right on the hero image (mobile gallery gesture). */
+        var touchX = null;
+        main.addEventListener('touchstart', function (e) {
+            touchX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : null;
+        }, { passive: true });
+        main.addEventListener('touchend', function (e) {
+            if (touchX === null) return;
+            var endX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : touchX;
+            var dx = endX - touchX;
+            touchX = null;
+            if (Math.abs(dx) < 40) return;
+            markInteraction();
+            step(dx < 0 ? 1 : -1);
+        }, { passive: true });
 
         var lightbox = $('[data-gallery-lightbox]');
         var preview = $('[data-gallery-lightbox-image]');
@@ -697,6 +1115,204 @@
         });
         input.addEventListener('change', function () {
             input.value = clamp(parseInt(input.value, 10) || 1);
+        });
+    }
+
+    /** Share button — native share sheet where available, else copy link. */
+    function initShare() {
+        $$('[data-share]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var url = window.location.href;
+                function copyFallback() {
+                    var tmp = document.createElement('textarea');
+                    tmp.value = url;
+                    tmp.setAttribute('readonly', '');
+                    tmp.style.position = 'fixed';
+                    tmp.style.top = '-1000px';
+                    tmp.style.opacity = '0';
+                    document.body.appendChild(tmp);
+                    tmp.select();
+                    var ok = false;
+                    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+                    tmp.remove();
+                    if (ok) toast('Link copied to clipboard');
+                    else toast('Could not copy link', 'error');
+                }
+                if (navigator.share) {
+                    navigator.share({ title: document.title, url: url }).catch(function () { /* dismissed */ });
+                } else if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(url).then(function () {
+                        toast('Link copied to clipboard');
+                    }, copyFallback);
+                } else {
+                    copyFallback();
+                }
+            });
+        });
+    }
+
+    /**
+     * Product page chrome: sticky section tabs with scroll-spy, plus the
+     * sticky offsets (header + tabs) used by CSS for anchor jumps and
+     * scroll-margins. Also hides the global floating WhatsApp button on
+     * mobile product pages (the sticky buy bar carries its own).
+     */
+    function initPdpTabs() {
+        var page = $('.pdp-page');
+        if (!page) return;
+        document.body.classList.add('has-pdp');
+        var header = document.getElementById('site-header');
+
+        function tabsNav() {
+            var inner = $('[data-pdp-tabs]');
+            return inner ? inner.closest('.pdp-tabs') : null;
+        }
+        function consentHeight() {
+            var c = document.getElementById('consent-banner');
+            if (!c || c.classList.contains('hidden')) return 0;
+            var cs = getComputedStyle(c);
+            if (cs.display === 'none' || cs.visibility === 'hidden') return 0;
+            return Math.max(0, Math.round(c.offsetHeight));
+        }
+        function measure() {
+            var h = header ? header.offsetHeight : 0;
+            var t = tabsNav();
+            document.documentElement.style.setProperty('--pdp-header-h', Math.max(0, h) + 'px');
+            document.documentElement.style.setProperty('--pdp-tabs-h', (t ? t.offsetHeight : 0) + 'px');
+            document.documentElement.style.setProperty('--pdp-consent-h', consentHeight() + 'px');
+        }
+        measure();
+        window.addEventListener('resize', measure, { passive: true });
+        window.addEventListener('load', measure);
+        var consent = document.getElementById('consent-banner');
+        if (consent) {
+            if ('ResizeObserver' in window) {
+                try { new ResizeObserver(measure).observe(consent); } catch (e) { /* ignore */ }
+            }
+            if ('MutationObserver' in window) {
+                try {
+                    new MutationObserver(measure).observe(consent, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+                    new MutationObserver(measure).observe(document.body, { childList: true });
+                } catch (e) { /* ignore */ }
+            }
+        }
+
+        var tabs = $('[data-pdp-tabs]');
+        if (!tabs) return;
+        var links = $$('[data-pdp-tab]', tabs);
+        if (!links.length) return;
+
+        function setActive(id, autoScroll) {
+            links.forEach(function (a) {
+                var on = a.getAttribute('href') === '#' + id;
+                a.classList.toggle('is-active', on);
+                if (on) {
+                    a.setAttribute('aria-current', 'true');
+                    if (autoScroll) {
+                        var left = a.offsetLeft;
+                        var right = left + a.offsetWidth;
+                        if (left < tabs.scrollLeft + 8) {
+                            tabs.scrollTo({ left: Math.max(0, left - 16), behavior: reduced ? 'auto' : 'smooth' });
+                        } else if (right > tabs.scrollLeft + tabs.clientWidth - 8) {
+                            tabs.scrollTo({ left: right - tabs.clientWidth + 16, behavior: reduced ? 'auto' : 'smooth' });
+                        }
+                    }
+                } else {
+                    a.removeAttribute('aria-current');
+                }
+            });
+        }
+
+        function stickyOffset() {
+            var nav = tabsNav();
+            var h = (header ? header.offsetHeight : 0) + (nav ? nav.offsetHeight : 0);
+            return h + 8;
+        }
+
+        links.forEach(function (a) {
+            a.addEventListener('click', function (e) {
+                var href = a.getAttribute('href') || '';
+                if (href.charAt(0) !== '#') return;
+                var target = document.getElementById(href.slice(1));
+                if (!target) return;
+                e.preventDefault();
+                measure();
+                var top = target.getBoundingClientRect().top + window.pageYOffset - stickyOffset();
+                window.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
+                setActive(href.slice(1), true);
+            });
+        });
+
+        var sections = links.map(function (a) {
+            var href = a.getAttribute('href') || '';
+            return href.charAt(0) === '#' ? document.getElementById(href.slice(1)) : null;
+        }).filter(Boolean);
+        if (!sections.length) return;
+
+        var ticking = false;
+        function spy() {
+            ticking = false;
+            var line = stickyOffset() + 16;
+            var current = sections[0];
+            for (var i = 0; i < sections.length; i += 1) {
+                if (sections[i].getBoundingClientRect().top <= line) current = sections[i];
+            }
+            var doc = document.documentElement;
+            if (window.innerHeight + window.pageYOffset >= doc.scrollHeight - 4) {
+                current = sections[sections.length - 1];
+            }
+            if (current && current.id) setActive(current.id, true);
+        }
+        window.addEventListener('scroll', function () {
+            if (!ticking) {
+                ticking = true;
+                window.requestAnimationFrame(spy);
+            }
+        }, { passive: true });
+        spy();
+    }
+
+    /**
+     * Specifications: collapse long spec lists behind "Show more". Whole cards
+     * are hidden (never leaving a group header with missing rows); if the very
+     * first card alone exceeds the limit its extra rows are hidden instead.
+     */
+    function initSpecsToggle() {
+        var btn = $('[data-spec-more-btn]');
+        if (!btn) return;
+        var cards = $$('.pdp-speccard');
+        if (!cards.length) return;
+        var total = $$('[data-spec-row]').length;
+        if (total <= 8) return;
+
+        var kept = 0;
+        var hiddenCount = 0;
+        var firstCard = true;
+        var stopped = false;
+        cards.forEach(function (card) {
+            var rows = $$('[data-spec-row]', card);
+            if (firstCard) {
+                firstCard = false;
+                rows.forEach(function (row, idx) {
+                    if (idx >= 8) { row.hidden = true; hiddenCount += 1; }
+                });
+                kept += Math.min(rows.length, 8);
+                return;
+            }
+            if (!stopped && kept + rows.length <= 8) {
+                kept += rows.length;
+            } else {
+                stopped = true;
+                card.hidden = true;
+                hiddenCount += rows.length;
+            }
+        });
+        if (!hiddenCount) return;
+        btn.hidden = false;
+        btn.addEventListener('click', function () {
+            cards.forEach(function (card) { card.hidden = false; });
+            $$('[data-spec-row]').forEach(function (row) { row.hidden = false; });
+            btn.hidden = true;
         });
     }
 
@@ -840,8 +1456,12 @@
         initScrollReveal();
         initNewsletter();
         initGallery();
+        initVariants();
         initStickyBuy();
         initQtyStepper();
+        initShare();
+        initPdpTabs();
+        initSpecsToggle();
 
         document.addEventListener('click', function (e) {
             var addBtn = e.target.closest('[data-add-to-cart]');

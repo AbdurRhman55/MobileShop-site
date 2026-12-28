@@ -71,40 +71,44 @@ final class CheckoutController extends BaseController
             $errors[] = 'Please enter your city.';
         }
 
-        // Validate mandatory online payment screenshot for Soneri Bank
+        // Payment screenshot is OPTIONAL now — customers can transfer first and
+        // send the receipt later via WhatsApp or the account order page. When
+        // attached here, it goes through the same strict validation.
         $screenshotPath = null;
-        if (!isset($_FILES['payment_screenshot']) || $_FILES['payment_screenshot']['error'] === UPLOAD_ERR_NO_FILE) {
-            $errors[] = 'Please upload your Soneri Bank online payment screenshot / receipt.';
-        } elseif ($_FILES['payment_screenshot']['error'] !== UPLOAD_ERR_OK) {
-            $errors[] = 'Failed to upload payment screenshot. Please try again with a valid image (under 10MB).';
-        } else {
-            $file = $_FILES['payment_screenshot'];
-            $maxBytes = 10 * 1024 * 1024; // 10 MB
-            if ($file['size'] > $maxBytes) {
-                $errors[] = 'The payment screenshot is too large. Maximum size is 10MB.';
+        $hasScreenshot = isset($_FILES['payment_screenshot'])
+            && $_FILES['payment_screenshot']['error'] !== UPLOAD_ERR_NO_FILE;
+        if ($hasScreenshot) {
+            if ($_FILES['payment_screenshot']['error'] !== UPLOAD_ERR_OK) {
+                $errors[] = 'Failed to upload payment screenshot. Please try again with a valid image (under 10MB).';
             } else {
-                $ext = strtolower(pathinfo((string)$file['name'], PATHINFO_EXTENSION));
-                $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
-                if (!in_array($ext, $allowedExts, true)) {
-                    $errors[] = 'Invalid file format. Please upload a JPG, PNG, WEBP or PDF receipt.';
+                $file = $_FILES['payment_screenshot'];
+                $maxBytes = 10 * 1024 * 1024; // 10 MB
+                if ($file['size'] > $maxBytes) {
+                    $errors[] = 'The payment screenshot is too large. Maximum size is 10MB.';
                 } else {
-                    $finfo = finfo_open(FILEINFO_MIME_TYPE);
-                    $mime = finfo_file($finfo, $file['tmp_name']);
-                    finfo_close($finfo);
-                    $allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
-                    if (!in_array($mime, $allowedMimes, true)) {
-                        $errors[] = 'Invalid file type. Please upload a genuine payment receipt screenshot or PDF.';
+                    $ext = strtolower(pathinfo((string)$file['name'], PATHINFO_EXTENSION));
+                    $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
+                    if (!in_array($ext, $allowedExts, true)) {
+                        $errors[] = 'Invalid file format. Please upload a JPG, PNG, WEBP or PDF receipt.';
                     } else {
-                        $uploadDir = BASE_PATH . '/public/uploads/payments';
-                        if (!is_dir($uploadDir)) {
-                            @mkdir($uploadDir, 0755, true);
-                        }
-                        $filename = 'proof_' . date('Ymd_His') . '_' . bin2hex(random_bytes(6)) . '.' . ($ext === 'jpeg' ? 'jpg' : $ext);
-                        $targetPath = $uploadDir . '/' . $filename;
-                        if (move_uploaded_file($file['tmp_name'], $targetPath)) {
-                            $screenshotPath = '/uploads/payments/' . $filename;
+                        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+                        $mime = finfo_file($finfo, $file['tmp_name']);
+                        finfo_close($finfo);
+                        $allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+                        if (!in_array($mime, $allowedMimes, true)) {
+                            $errors[] = 'Invalid file type. Please upload a genuine payment receipt screenshot or PDF.';
                         } else {
-                            $errors[] = 'Could not save the payment screenshot. Please try again.';
+                            $uploadDir = public_path('uploads/payments');
+                            if (!is_dir($uploadDir)) {
+                                @mkdir($uploadDir, 0755, true);
+                            }
+                            $filename = 'proof_' . date('Ymd_His') . '_' . bin2hex(random_bytes(6)) . '.' . ($ext === 'jpeg' ? 'jpg' : $ext);
+                            $targetPath = $uploadDir . '/' . $filename;
+                            if (move_uploaded_file($file['tmp_name'], $targetPath)) {
+                                $screenshotPath = '/uploads/payments/' . $filename;
+                            } else {
+                                $errors[] = 'Could not save the payment screenshot. Please try again.';
+                            }
                         }
                     }
                 }
@@ -125,7 +129,7 @@ final class CheckoutController extends BaseController
             'city'        => $old['city'],
         ], $items, 'bank_transfer', $screenshotPath, $old['payment_reference'] !== '' ? $old['payment_reference'] : null);
 
-        // Send confirmation email with Soneri Bank details
+        // Send confirmation email with payment instructions
         \App\Support\Mailer::sendOrderConfirmation($order, $items);
 
         Cart::clear();
@@ -178,7 +182,7 @@ final class CheckoutController extends BaseController
             'home',
             0,
             'Checkout — Lala Mobiles',
-            'Complete your order with Soneri Bank online transfer.',
+            'Complete your order with a secure online bank transfer.',
             '/checkout',
             ['robots' => 'noindex,nofollow']
         );

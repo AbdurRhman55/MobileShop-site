@@ -14,7 +14,6 @@ use App\Seo\SeoSettings;
 $orderId = (int) $order['id'];
 $summary = $summary ?? Payment::summary($order);
 $invoiceNo = Order::invoiceNumber($order);
-$bank = Payment::bankDetails();
 $terms = (string) SeoSettings::get('invoice_terms', '');
 $note = (string) SeoSettings::get('invoice_note', '');
 $org = [
@@ -202,14 +201,10 @@ $org = [
                 <ul style="margin:8px 0 0; padding-left:18px;">
                     <?php foreach (Payment::instructions((string)$order['payment_method'])['lines'] as $line): ?><li><?= e($line) ?></li><?php endforeach; ?>
                 </ul>
-                <?php if ($summary['method'] === 'bank_transfer' && $bank['bank'] !== '' && $bank['account'] !== ''): ?>
-                <div style="margin-top:10px; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px;">
-                    <div><span class="muted">Bank</span><br><strong><?= e($bank['bank']) ?></strong></div>
-                    <div><span class="muted">Account title</span><br><strong><?= e($bank['title']) ?></strong></div>
-                    <div><span class="muted">Account / IBAN</span><br><strong style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;"><?= e($bank['account']) ?></strong></div>
+                <?php if ($summary['method'] === 'bank_transfer'): ?>
+                <div style="margin-top:10px;">
+                    <span class="muted">The official bank account details are shared in our WhatsApp chat after the order is placed — please complete the transfer and send the payment screenshot for verification.</span>
                 </div>
-                <?php elseif ($summary['method'] === 'wallet' && $bank['wallet'] !== ''): ?>
-                <div style="margin-top:10px;"><span class="muted">Wallet number</span><br><strong style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;"><?= e($bank['wallet']) ?></strong></div>
                 <?php endif; ?>
             </div>
             <?php endif; ?>
@@ -222,7 +217,7 @@ $org = [
             <?php endif; ?>
 
             <div class="muted" style="text-align:center; font-size:12px;">
-                <?= e($org['name']) ?> · <?= e(trim($org['address'] . ', ' . $org['city'])) ?> · <?= e($org['phone']) ?> · <?= e($org['email']) ?>
+                <?= e($org['name']) ?> · <?= e(trim($org['address'] . ', ' . $org['city'])) ?> · <?= e($org['email']) ?>
             </div>
         </footer>
 

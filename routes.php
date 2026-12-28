@@ -75,6 +75,7 @@
                                     $router->post( '/account/register', [ Controllers\AccountController::class, 'register' ] );
                                     $router->get( '/account/orders/{id}', [ Controllers\AccountController::class, 'showOrder' ] );
                                     $router->get( '/account/orders/{id}/invoice', [ Controllers\AccountController::class, 'invoice' ] );
+                                    $router->get( '/order/{id}/proof', [ Controllers\PaymentProofController::class, 'show' ] );
                                     $router->post( '/account/orders/{id}/payment', [ Controllers\AccountController::class, 'reportPayment' ] );
                                     $router->post( '/account/address', [ Controllers\AccountController::class, 'saveAddress' ] );
                                     $router->post( '/account/logout', [ Controllers\AccountController::class, 'logout' ] );
