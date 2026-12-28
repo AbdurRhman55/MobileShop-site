@@ -28,8 +28,10 @@ final class StructuredData
     public static function organization(): array
     {
         $name = (string) SeoSettings::get('organization_name', 'Lala Mobiles');
-        $logo = Url::absolute((string) SeoSettings::get('organization_logo', 'img/logo.svg'));
+        $logoRel = (string) SeoSettings::get('organization_logo', 'img/logo.png');
+        $logo = Url::absolute($logoRel);
         $url  = Url::absolute('/');
+        [$logoW, $logoH] = self::assetDimensions($logoRel, 391, 246);
 
         $graph = [
             '@type' => 'Organization',
@@ -37,10 +39,10 @@ final class StructuredData
             'name'  => $name,
             'url'   => $url,
             'logo'  => [
-                '@type' => 'ImageObject',
-                'url'   => $logo,
-                'width' => 800,
-                'height'=> 800,
+                '@type'  => 'ImageObject',
+                'url'    => $logo,
+                'width'  => $logoW,
+                'height' => $logoH,
             ],
         ];
 
@@ -123,7 +125,7 @@ final class StructuredData
             '@id'      => Url::absolute('/#localbusiness'),
             'name'     => (string) SeoSettings::get('organization_name', 'Lala Mobiles'),
             'url'      => Url::absolute('/'),
-            'image'    => Url::absolute((string) SeoSettings::get('organization_logo', 'img/logo.svg')),
+            'image'    => Url::absolute((string) SeoSettings::get('organization_logo', 'img/logo.png')),
             'telephone'=> (string) SeoSettings::get('organization_phone', ''),
             'priceRange' => 'PKR',
             'geo' => [
@@ -165,7 +167,6 @@ final class StructuredData
     {
         $items = [];
         $pos   = 1;
-        $total = count($crumbs);
         foreach ($crumbs as $crumb) {
             $name = (string) ($crumb['name'] ?? $crumb[0] ?? '');
             $path = (string) ($crumb['path'] ?? $crumb[1] ?? '');
@@ -177,8 +178,9 @@ final class StructuredData
                 'position' => $pos,
                 'name'     => $name,
             ];
-            // Last crumb is the current page — schema omits its URL.
-            if ($pos < $total) {
+            // Google prefers an item URL on every ListItem, including the
+            // final crumb (the current page).
+            if ($path !== '') {
                 $item['item'] = Url::absolute($path);
             }
             $items[] = $item;
@@ -309,7 +311,7 @@ final class StructuredData
                 '@type' => 'Person',
                 'name'  => (string) ($post['author_name'] ?? 'Lala Mobiles Team'),
             ],
-            'publisher' => ['@id' => Url::absolute('/#organization')],
+            'publisher' => self::organizationNode(),
         ];
         if (!empty($post['cover_image'])) {
             $graph['image'] = [Url::absolute($post['cover_image'])];
@@ -333,7 +335,7 @@ final class StructuredData
             'name'  => $page['service_name'],
             'description' => (string) ($page['intro'] ?? ''),
             'url'   => $canonicalUrl,
-            'provider' => ['@id' => Url::absolute('/#organization')],
+            'provider' => self::organizationNode(),
             'areaServed' => array_values(array_filter(array_map('trim', explode(',', (string) ($page['area_served'] ?? ''))))),
         ];
         if ($graph['areaServed'] === []) {
@@ -390,6 +392,43 @@ final class StructuredData
     }
 
     /* ---------------------------------------------------------- helpers -- */
+
+    /**
+     * Inline Organization node for publisher/provider references so the @id
+     * is defined even on pages that do not emit the full Organization graph.
+     */
+    private static function organizationNode(): array
+    {
+        $logoRel = (string) SeoSettings::get('organization_logo', 'img/logo.png');
+        [$logoW, $logoH] = self::assetDimensions($logoRel, 391, 246);
+        return [
+            '@type' => 'Organization',
+            '@id'   => Url::absolute('/#organization'),
+            'name'  => (string) SeoSettings::get('organization_name', 'Lala Mobiles'),
+            'url'   => Url::absolute('/'),
+            'logo'  => [
+                '@type'  => 'ImageObject',
+                'url'    => Url::absolute($logoRel),
+                'width'  => $logoW,
+                'height' => $logoH,
+            ],
+        ];
+    }
+
+    /** @return array{0:int,1:int} */
+    private static function assetDimensions(string $relOrUrl, int $fallbackW, int $fallbackH): array
+    {
+        $rel = preg_replace('#^https?://[^/]+/#i', '', $relOrUrl) ?? $relOrUrl;
+        $rel = ltrim($rel, '/');
+        $file = function_exists('public_path') ? public_path($rel) : (BASE_PATH . '/public/' . $rel);
+        if (is_file($file)) {
+            $size = @getimagesize($file);
+            if (is_array($size) && !empty($size[0]) && !empty($size[1])) {
+                return [(int) $size[0], (int) $size[1]];
+            }
+        }
+        return [$fallbackW, $fallbackH];
+    }
 
     public static function itemCondition(string $condition): string
     {

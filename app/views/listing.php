@@ -68,7 +68,7 @@ $selectedBrandSlugs = array_values( array_filter( ( array ) ( $activeFilters[ 'b
 <div class = 'shell pb-16'>
 <header class = 'relative mt-6 min-h-44 overflow-hidden rounded-2xl border border-line bg-slate-900 md:min-h-56'>
 <?php if ( !empty( $categoryBanner ) ): ?>
-<img src = "<?= e(image_url((string) $categoryBanner)) ?>" alt = '' width = '1600' height = '560' fetchpriority = 'high' class = 'absolute inset-0 h-full w-full object-cover'>
+<img src = "<?= e(image_url((string) $categoryBanner)) ?>" alt = "<?= e($heading) ?>" width = '1600' height = '560' fetchpriority = 'high' class = 'absolute inset-0 h-full w-full object-cover'>
 <?php endif;
 ?>
 <div class = 'absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/70 to-slate-900/15'></div>

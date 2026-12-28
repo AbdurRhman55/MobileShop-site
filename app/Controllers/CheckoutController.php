@@ -159,7 +159,7 @@ final class CheckoutController extends BaseController
         }
 
         $seo = $this->resolveMeta(
-            'home',
+            'page',
             0,
             'Order Received — Lala Mobiles',
             'Your order has been received and is awaiting confirmation.',
@@ -179,7 +179,7 @@ final class CheckoutController extends BaseController
     private function renderCheckout(array $items, array $errors, array $old, array $customer): void
     {
         $seo = $this->resolveMeta(
-            'home',
+            'page',
             0,
             'Checkout — Lala Mobiles',
             'Complete your order with a secure online bank transfer.',

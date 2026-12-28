@@ -56,7 +56,7 @@ $serviceLinks = [
 
 <!-- Brand -->
 <div class = 'lg:col-span-4'>
-<img src = '/img/logo.png' alt = "<?= e($siteName) ?>" width = '220' height = '143' class = 'h-14 w-auto object-contain brightness-110 drop-shadow-md'>
+<img src = '/img/logo.png' alt = "<?= e($siteName) ?>" width = '220' height = '143' loading = 'lazy' decoding = 'async' class = 'h-14 w-auto object-contain brightness-110 drop-shadow-md'>
 <p class = 'mt-4 text-sm leading-relaxed text-navy-300 max-w-sm'>
 <?= e( $footerNote !== '' ? $footerNote : 'Your trusted destination for new Infinix and Samsung smartphones and tablets in Pakistan — genuine stock, official warranty and nationwide delivery.' ) ?>
 </p>

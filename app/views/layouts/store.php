@@ -61,8 +61,12 @@ $tw  = $seo[ 'twitter' ] ?? [];
 ?>
 <?php if ( !empty( $og[ 'image' ] ) ): ?>
 <meta property = 'og:image' content = "<?= e($og['image']) ?>">
-<meta property = 'og:image:width' content = '800'>
-<meta property = 'og:image:height' content = '800'>
+<meta property = 'og:image:width' content = "<?= (int) ($og['image_width'] ?? 1200) ?>">
+<meta property = 'og:image:height' content = "<?= (int) ($og['image_height'] ?? 630) ?>">
+<?php if ( !empty( $og[ 'image_alt' ] ) ): ?>
+<meta property = 'og:image:alt' content = "<?= e($og['image_alt']) ?>">
+<?php endif;
+?>
 <?php endif;
 ?>
 
@@ -75,6 +79,10 @@ $tw  = $seo[ 'twitter' ] ?? [];
 ?>
 <?php if ( !empty( $tw[ 'image' ] ) ): ?>
 <meta name = 'twitter:image' content = "<?= e($tw['image']) ?>">
+<?php if ( !empty( $og[ 'image_alt' ] ) ): ?>
+<meta name = 'twitter:image:alt' content = "<?= e($og['image_alt']) ?>">
+<?php endif;
+?>
 <?php endif;
 ?>
 

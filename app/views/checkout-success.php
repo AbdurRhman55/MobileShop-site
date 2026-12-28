@@ -30,7 +30,7 @@ $waUrl = "https://wa.me/923005970504?text={$waMessage}";
         <!-- Official Logo Header -->
         <div class="mb-5 flex justify-center">
             <a href="/" title="Lala Mobiles">
-                <img src="/img/logo.png" alt="Lala Mobiles" class="h-14 sm:h-16 w-auto object-contain drop-shadow-md transition-transform hover:scale-105">
+                <img src="/img/logo.png" alt="Lala Mobiles" width="220" height="143" loading="eager" decoding="async" class="h-14 sm:h-16 w-auto object-contain drop-shadow-md transition-transform hover:scale-105">
             </a>
         </div>
 
@@ -207,7 +207,7 @@ $waUrl = "https://wa.me/923005970504?text={$waMessage}";
         <!-- Animated Check Badge & Logo -->
         <div class="text-center">
             <div class="mb-3 flex justify-center">
-                <img src="/img/logo.png" alt="Lala Mobiles" class="h-12 sm:h-14 w-auto object-contain drop-shadow-sm">
+                <img src="/img/logo.png" alt="Lala Mobiles" width="200" height="130" loading="eager" decoding="async" class="h-12 sm:h-14 w-auto object-contain drop-shadow-sm">
             </div>
             <div class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-100 ring-8 ring-emerald-50 text-emerald-600 animate-bounce">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" class="h-8 w-8"><path d="M20 6L9 17l-5-5"/></svg>

@@ -45,10 +45,10 @@ final class RobotsTxt
         $lines[] = 'Disallow: /account';
         $lines[] = 'Disallow: /order/';
         $lines[] = 'Disallow: /search';
-        $lines[] = 'Disallow: /feed/products.xml';   # feed is for Merchant Center, not crawl budget
         // Session-id / tracking parameter crawl traps
         $lines[] = 'Disallow: /*?sort=';
-        $lines[] = 'Disallow: /*?page=2$';           # only deeper pagination is deduplicated
+        // NOTE: paginated pages stay crawlable so search engines can see their
+        // self-canonical/noindex directives (indexable through page 3).
         $lines[] = '';
 
         // AI crawlers that opt out (respectful defaults; admin can override)

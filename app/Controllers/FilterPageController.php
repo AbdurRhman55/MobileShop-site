@@ -72,13 +72,21 @@ final class FilterPageController extends BaseController
             ? excerpt(strip_tags($filterPage['intro']), 155)
             : 'Shop ' . $filterPage['name'] . ' at Lala Mobiles with warranty and nationwide delivery.';
 
+        // Curated pages are only indexable when marked is_indexable, unfiltered
+        // and actually show at least one product.
+        $noindex = $isFiltered
+            || (int) ($filterPage['is_indexable'] ?? 0) !== 1
+            || (int) ($listing['total'] ?? 0) === 0
+            || ($page > 1 && ($listing['items'] ?? []) === []);
+        $robots = $noindex ? 'noindex,follow' : 'index,follow';
+
         $seo = $this->resolveMeta(
             'filter',
             (int) $filterPage['id'],
             $autoTitle,
             $autoDesc,
             '/shop/' . $filterPage['slug'],
-            ['og_type' => 'website', 'robots' => $isFiltered ? 'noindex,follow' : 'index,follow'],
+            ['og_type' => 'website', 'robots' => $robots],
         );
 
         $crumbs = [['Home', '/'], [$filterPage['name'], '/shop/' . $filterPage['slug']]];
@@ -100,7 +108,7 @@ final class FilterPageController extends BaseController
             'breadcrumbs'    => $crumbs,
             'basePath'       => '/shop/' . $filterPage['slug'],
             'children'       => [],
-            'seoRules'       => ['robots' => $isFiltered ? 'noindex,follow' : 'index,follow', 'is_filtered' => $isFiltered, 'page' => $page, 'canonical_path' => '/shop/' . $filterPage['slug']],
+            'seoRules'       => ['robots' => $robots, 'is_filtered' => $isFiltered, 'page' => $page, 'canonical_path' => '/shop/' . $filterPage['slug']],
             'filterPageMatch'=> $filterPage,
             'activeFilters'  => $userFilters,
             'sort'           => (string) ($userQuery['sort'] ?? ''),

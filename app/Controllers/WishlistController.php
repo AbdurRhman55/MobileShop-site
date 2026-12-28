@@ -21,7 +21,7 @@ final class WishlistController extends BaseController
     {
         $items = Wishlist::items();
         $seo = $this->resolveMeta(
-            'home',
+            'page',
             0,
             'Your Wishlist — Lala Mobiles',
             'Products you have saved for later.',

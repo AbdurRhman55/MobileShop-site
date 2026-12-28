@@ -20,7 +20,7 @@ final class CompareController extends BaseController
                 $products[] = $product;
             }
         }
-        $seo = $this->resolveMeta( 'home', 0, 'Compare products — Lala Mobiles', 'Compare product features and prices side by side.', '/compare', [ 'robots' => 'noindex,follow' ] );
+        $seo = $this->resolveMeta( 'page', 0, 'Compare products — Lala Mobiles', 'Compare product features and prices side by side.', '/compare', [ 'robots' => 'noindex,follow' ] );
         $this->renderPage( $seo, [], 'compare', [ 'products' => $products ] );
     }
 

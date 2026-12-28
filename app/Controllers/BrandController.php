@@ -42,13 +42,19 @@ final class BrandController extends BaseController
             ? excerpt(strip_tags($brand['intro']), 155)
             : 'Explore ' . $brand['name'] . ' phones at Lala Mobiles. Genuine devices with warranty and nationwide shipping.';
 
+        // Zero-result brand listings are kept navigable but noindexed.
+        $noindex = (int) ($listing['total'] ?? 0) === 0
+            || ($page > 1 && ($listing['items'] ?? []) === []);
+        $robots = $noindex ? 'noindex,follow' : $seoRules['robots'];
+        $seoRules['robots'] = $robots;
+
         $seo = $this->resolveMeta(
             'brand',
             (int) $brand['id'],
             $autoTitle,
             $autoDesc,
             $seoRules['canonical_path'],
-            ['robots' => $seoRules['robots'], 'og_type' => 'website'],
+            ['robots' => $robots, 'og_type' => 'website'],
         );
 
         $crumbs = [

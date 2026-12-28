@@ -21,14 +21,21 @@ final class BlogController extends BaseController
         $page    = max(1, (int) ($this->request->query('page') ?? 1));
         $listing = Content::blogIndex($page);
 
+        // A page beyond the last published page is a genuine 404, not an empty
+        // indexable page (e.g. /blog?page=2 when only one page exists).
+        if ($page > max(1, (int) $listing['pages'])) {
+            throw new Http(404, 'This blog page does not exist.');
+        }
+
         $canonicalPath = $page > 1 ? '/blog?page=' . $page : '/blog';
+        $robots = $page > \App\Seo\Facets::MAX_INDEXABLE_PAGES ? 'noindex,follow' : 'index,follow';
         $seo = $this->resolveMeta(
             'blog',
             0,
             'Mobile Phone Guides & Tips — Lala Mobiles Blog',
             'Buying guides, comparisons and repair advice for mobile phones in Pakistan from the Lala Mobiles team.',
             $canonicalPath,
-            ['robots' => $page > 3 ? 'nofollow' : 'index,follow', 'og_type' => 'website'],
+            ['robots' => $robots, 'og_type' => 'website'],
         );
 
         $crumbs = [['Home', '/'], ['Blog', '/blog']];

@@ -26,9 +26,9 @@
         <p class="text-[12px] font-extrabold uppercase tracking-[0.18em] text-ink-muted">Popular right now</p>
         <div class="mt-4 flex flex-wrap justify-center gap-2.5">
             <a href="/category/smartphones" class="btn btn-ghost btn-sm !rounded-full">Smartphones</a>
-            <a href="/category/used-phones" class="btn btn-ghost btn-sm !rounded-full">Used phones</a>
-            <a href="/category/refurbished-phones" class="btn btn-ghost btn-sm !rounded-full">Refurbished</a>
-            <a href="/category/accessories" class="btn btn-ghost btn-sm !rounded-full">Accessories</a>
+            <a href="/category/samsung-phones" class="btn btn-ghost btn-sm !rounded-full">Samsung Phones</a>
+            <a href="/category/infinix-phones" class="btn btn-ghost btn-sm !rounded-full">Infinix Phones</a>
+            <a href="/category/tablets" class="btn btn-ghost btn-sm !rounded-full">Tablets</a>
             <a href="/blog" class="btn btn-ghost btn-sm !rounded-full">Guides &amp; Tips</a>
         </div>
     </nav>

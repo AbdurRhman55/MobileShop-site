@@ -27,7 +27,7 @@ $reported   = !empty($pay['reported']);
     <header class="mt-5 flex flex-wrap items-start justify-between gap-4">
         <div>
             <div class="flex items-center gap-3 mb-2">
-                <img src="/img/logo.png" alt="Lala Mobiles" class="h-9 w-auto object-contain">
+                <img src="/img/logo.png" alt="Lala Mobiles" width="180" height="117" loading="lazy" decoding="async" class="h-9 w-auto object-contain">
                 <span class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-electric-600">Official Store Order</span>
             </div>
             <h1 class="mt-1 flex flex-wrap items-center gap-2.5 text-[28px] font-extrabold tracking-tight text-ink md:text-3xl">

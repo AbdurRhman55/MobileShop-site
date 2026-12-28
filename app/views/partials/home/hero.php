@@ -91,9 +91,10 @@ $intervalMs  = 6000;
                         </span>
                         <?php endif; ?>
 
-                        <h1 class="mt-5 text-[clamp(2rem,4.6vw,3.65rem)] font-extrabold leading-[1.03] tracking-[-0.03em] text-white">
+                        <?php $headingTag = $i === 0 ? 'h1' : 'h2'; ?>
+                        <<?= $headingTag ?> class="mt-5 text-[clamp(2rem,4.6vw,3.65rem)] font-extrabold leading-[1.03] tracking-[-0.03em] text-white">
                             <?= e($s['title'] ?? '') ?>
-                        </h1>
+                        </<?= $headingTag ?>>
 
                         <?php if (!empty($s['subtitle'])): ?>
                         <p class="mt-4 max-w-xl text-[15px] leading-relaxed text-white/75 md:text-[17px]">

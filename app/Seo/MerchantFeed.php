@@ -25,19 +25,13 @@ final class MerchantFeed
         'refurbished'=> 'refurbished',
     ];
 
-    /** Availability string for Merchant Center. */
+    /** Availability token for Merchant Center XML (`in_stock` / `out_of_stock`). */
     public static function availability(int $stock, string $status): string
     {
-        if ($status !== 'active') {
-            return 'https://schema.org/OutOfStock';
+        if ($status !== 'active' || $stock <= 0) {
+            return 'out_of_stock';
         }
-        if ($stock <= 0) {
-            return 'https://schema.org/OutOfStock';
-        }
-        if ($stock <= 5) {
-            return 'https://schema.org/LimitedAvailability';
-        }
-        return 'https://schema.org/InStock';
+        return 'in_stock';
     }
 
     public static function generateXml(int $limit = 5000): string
@@ -70,8 +64,11 @@ final class MerchantFeed
 
     private static function item(array $p): string
     {
-        $canonical = Url::absolute('/product/' . $p['slug']);
-        $price     = $p['sale_price'] !== null ? $p['sale_price'] : $p['price'];
+        $canonical    = Url::absolute('/product/' . $p['slug']);
+        $regularPrice = (float) $p['price'];
+        $salePrice    = $p['sale_price'] !== null ? (float) $p['sale_price'] : null;
+        $hasSale      = $salePrice !== null && $salePrice > 0 && $salePrice < $regularPrice;
+        $effectivePrice = $hasSale ? $salePrice : $regularPrice;
 
         $lines = ['    <item>'];
         $lines[] = '      <g:id>' . xml_e($p['sku'] ?: 'prod-' . $p['id']) . '</g:id>';
@@ -89,9 +86,9 @@ final class MerchantFeed
             $lines[] = '      <g:additional_image_link>' . xml_e(Url::absolute($img['path'])) . '</g:additional_image_link>';
         }
 
-        $lines[] = '      <g:price>' . xml_e(price_decimal($price) . ' PKR') . '</g:price>';
-        if ($p['sale_price'] !== null) {
-            $lines[] = '      <g:sale_price>' . xml_e(price_decimal($p['sale_price']) . ' PKR') . '</g:sale_price>';
+        $lines[] = '      <g:price>' . xml_e(price_decimal($regularPrice) . ' PKR') . '</g:price>';
+        if ($hasSale) {
+            $lines[] = '      <g:sale_price>' . xml_e(price_decimal($salePrice) . ' PKR') . '</g:sale_price>';
         }
         $lines[] = '      <g:availability>' . xml_e(self::availability((int) $p['stock'], $p['status'])) . '</g:availability>';
         $lines[] = '      <g:condition>' . xml_e(self::CONDITION_MAP[$p['condition']] ?? 'new') . '</g:condition>';
@@ -106,9 +103,7 @@ final class MerchantFeed
         if (!empty($p['mpn'])) {
             $lines[] = '      <g:mpn>' . xml_e($p['mpn']) . '</g:mpn>';
         }
-        if (!empty($p['sku'])) {
-            $lines[] = '      <g:identifier_exists>' . xml_e((!empty($p['gtin']) || !empty($p['mpn'])) ? 'yes' : 'no') . '</g:identifier_exists>';
-        }
+        $lines[] = '      <g:identifier_exists>' . xml_e((!empty($p['gtin']) || !empty($p['mpn'])) ? 'yes' : 'no') . '</g:identifier_exists>';
 
         // Google product category — map our category names to a GPC id when known.
         $gpc = self::googleProductCategory((string) ($p['category_name'] ?? ''));
@@ -116,23 +111,24 @@ final class MerchantFeed
             $lines[] = '      <g:google_product_category>' . xml_e($gpc) . '</g:google_product_category>';
         }
 
-        // Shipping (from settings — required by Merchant Center for many regions)
-        $country = (string) SeoSettings::get('feed_shipping_country', 'PK');
-        $region  = (string) SeoSettings::get('feed_shipping_region', '');
-        $service = (string) SeoSettings::get('feed_shipping_service', 'Standard');
-        $shipPrice = (string) SeoSettings::get('feed_shipping_price', '0.00 PKR');
-        $freeOver  = (string) SeoSettings::get('feed_free_shipping_over', '');
+        // Shipping (from settings — required by Merchant Center for many regions).
+        // Free shipping is evaluated per item against the configured threshold
+        // so the feed matches the store's published delivery charge exactly.
+        $country   = (string) SeoSettings::get('feed_shipping_country', 'PK');
+        $region    = trim((string) SeoSettings::get('feed_shipping_region', ''));
+        $service   = (string) SeoSettings::get('feed_shipping_service', 'Standard');
+        $baseShip  = trim((string) SeoSettings::get('feed_shipping_price', '0.00 PKR'));
+        $freeOverRaw = (string) SeoSettings::get('feed_free_shipping_over', '');
+        $freeOver    = (float) preg_replace('/[^0-9.]/', '', $freeOverRaw);
+        $shipPrice = ($freeOver > 0 && $effectivePrice >= $freeOver) ? '0.00 PKR' : ($baseShip !== '' ? $baseShip : '0.00 PKR');
         $lines[] = '      <g:shipping>';
-        $lines[] = '        <g:shipping_service>' . xml_e($service) . '</g:shipping_service>';
+        $lines[] = '        <g:service>' . xml_e($service) . '</g:service>';
         $lines[] = '        <g:country>' . xml_e($country) . '</g:country>';
         if ($region !== '') {
             $lines[] = '        <g:region>' . xml_e($region) . '</g:region>';
         }
         $lines[] = '        <g:price>' . xml_e($shipPrice) . '</g:price>';
         $lines[] = '      </g:shipping>';
-        if ($freeOver !== '') {
-            $lines[] = '      <g:free_shipping_threshold>' . xml_e($freeOver) . '</g:free_shipping_threshold>';
-        }
 
         // Item group for variants (colour/storage) so Merchant Center groups them.
         $variants = Database::fetchAll(
@@ -154,11 +150,16 @@ final class MerchantFeed
         $map = [
             'Smartphones'       => '267',  // Cell Phones & Smartphones
             'Samsung Phones'    => '267',
+            'Infinix Phones'    => '267',
             'iPhone'            => '267',
             'Xiaomi Phones'     => '267',
             'Budget Phones'     => '267',
             'Used Phones'       => '267',
             'Refurbished Phones'=> '267',
+            'Tablets'           => '474',  // Tablet Computers
+            'Android tablets'   => '474',
+            'Android Tablets'   => '474',
+            'Samsung Tablets'   => '474',
             'Mobile Accessories'=> '736',  // Accessories
             'Power Banks'       => '736',
         ];

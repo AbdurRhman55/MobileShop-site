@@ -14,7 +14,7 @@ final class CartController extends BaseController
     public function index(): void
     {
         $items = Cart::items();
-        $seo = $this->resolveMeta('home', 0, 'Your Cart — Lala Mobiles', 'Review items in your shopping cart.', '/cart', ['robots' => 'noindex,nofollow']);
+        $seo = $this->resolveMeta('page', 0, 'Your Cart - Lala Mobiles', 'Review items in your shopping cart.', '/cart', ['robots' => 'noindex,nofollow']);
         $this->renderPage($seo, [], 'cart', [
             'items'    => $items,
             'subtotal' => Cart::subtotal(),

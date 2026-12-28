@@ -89,7 +89,7 @@ $org = [
     <div class="sheet">
         <header class="topbar">
             <div class="brand">
-                <img src="/img/logo.png" alt="Lala Mobiles" width="180" height="117">
+                <img src="/img/logo.png" alt="Lala Mobiles" width="180" height="117" loading="eager" decoding="async">
                 <div>
                     <div class="brand-text"><?= e($org['name']) ?></div>
                     <div class="brand-sub">Premium Mobile Solutions · <?= e(trim($org['city'] . ' ' . $org['region'])) ?></div>

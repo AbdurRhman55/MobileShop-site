@@ -20,7 +20,7 @@ final class SearchController extends BaseController {
 
         if ( $term === '' ) {
             $seo = $this->resolveMeta(
-                'home',
+                'page',
                 0,
                 'Search — Lala Mobiles',
                 'Search results on Lala Mobiles.',
@@ -43,7 +43,7 @@ final class SearchController extends BaseController {
         $listing = Product::listing( $query, null, null, $page, 24, $term );
 
         $seo = $this->resolveMeta(
-            'home',
+            'page',
             0,
             'Search: ' . $term . ' — Lala Mobiles',
             'Search results for “' . $term . '” on Lala Mobiles.',

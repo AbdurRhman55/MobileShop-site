@@ -63,7 +63,7 @@ data-product-card data-ctx = "<?= e($ctx) ?>" data-product-id = "<?= (int) ($p['
 <a href = "<?= e($href) ?>" class = 'relative block bg-surface-sunken overflow-hidden aspect-square' aria-label = "<?= e($name) ?>">
 <div class = 'relative overflow-hidden aspect-square w-full'>
 <img src = "<?= e($image) ?>" alt = "<?= e($alt) ?>" width = '800' height = '800'
-<?= $lazy ? 'loading="lazy" decoding="async"' : 'fetchpriority="high"' ?>
+<?= $lazy ? 'loading="lazy" decoding="async"' : 'loading="eager" fetchpriority="high" decoding="async"' ?>
 
 class = 'product-img aspect-square w-full h-full object-cover transition-transform duration-500 group-hover:scale-110'>
 <!-- Hover overlay -->

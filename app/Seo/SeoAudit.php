@@ -48,42 +48,231 @@ final class SeoAudit
 
     /* ------------------------------------------------------- metadata -- */
 
-    private static function missingTitles(): array
+    /**
+     * Every public, SEO-addressable entity with its effective title/description.
+     *
+     * "Effective" means the stored seo_meta override when present, otherwise
+     * the same content-derived fallback the storefront renders. Missing-title
+     * and missing-description reports inspect the stored flags separately so
+     * an entity relying on its fallback is still surfaced for review.
+     *
+     * @return array<int, array{
+     *   entity:string, type:string, id:int, name:string, link:string,
+     *   title:string, has_title:bool, description:string, has_description:bool
+     * }>
+     */
+    private static function entities(): array
     {
         $rows = [];
 
+        $add = static function (array $row) use (&$rows): void {
+            $storedTitle   = trim((string) ($row['seo_title'] ?? ''));
+            $fallbackTitle = trim((string) ($row['title_fallback'] ?? ''));
+            $title         = $storedTitle !== '' ? $storedTitle : $fallbackTitle;
+
+            $storedDesc   = trim((string) ($row['meta_description'] ?? ''));
+            $fallbackDesc = trim((string) ($row['description_fallback'] ?? ''));
+            $description  = $storedDesc !== '' ? $storedDesc : $fallbackDesc;
+
+            $rows[] = [
+                'entity'          => (string) $row['entity'],
+                'type'            => (string) $row['type'],
+                'id'              => (int) $row['id'],
+                'name'            => (string) $row['name'],
+                'link'            => (string) $row['link'],
+                'title'           => $title,
+                'has_title'       => $storedTitle !== '',
+                'description'     => $description,
+                'has_description' => $storedDesc !== '',
+            ];
+        };
+
+        // Homepage and blog index are singleton pages keyed as (type, 0).
+        $homeMeta = Database::fetch(
+            "SELECT seo_title, meta_description FROM seo_meta WHERE entity_type = 'home' AND entity_id = 0"
+        ) ?: [];
+        $add([
+            'entity'               => 'Homepage',
+            'type'                 => 'home',
+            'id'                   => 0,
+            'name'                 => 'Homepage',
+            'link'                 => '/admin/seo/settings',
+            'seo_title'            => $homeMeta['seo_title'] ?? null,
+            'meta_description'     => $homeMeta['meta_description'] ?? null,
+            'title_fallback'       => (string) SeoSettings::get('homepage_seo_title', 'Lala Mobiles - Mobile Phones in Pakistan'),
+            'description_fallback' => (string) SeoSettings::get('homepage_seo_description', ''),
+        ]);
+
+        $blogMeta = Database::fetch(
+            "SELECT seo_title, meta_description FROM seo_meta WHERE entity_type = 'blog' AND entity_id = 0"
+        ) ?: [];
+        $add([
+            'entity'               => 'Blog index',
+            'type'                 => 'blog',
+            'id'                   => 0,
+            'name'                 => 'Blog index',
+            'link'                 => '/admin/blog',
+            'seo_title'            => $blogMeta['seo_title'] ?? null,
+            'meta_description'     => $blogMeta['meta_description'] ?? null,
+            'title_fallback'       => 'Mobile Phone Guides & Tips - Lala Mobiles Blog',
+            'description_fallback' => 'Buying guides, comparisons and repair advice for mobile phones in Pakistan from the Lala Mobiles team.',
+        ]);
+
         $products = Database::fetchAll(
-            "SELECT p.id, p.name, p.slug FROM products p
+            "SELECT p.id, p.name, p.description, m.seo_title, m.meta_description
+             FROM products p
              LEFT JOIN seo_meta m ON m.entity_type = 'product' AND m.entity_id = p.id
              WHERE p.status IN ('active','discontinued')
-               AND (m.seo_title IS NULL OR m.seo_title = '')
              ORDER BY p.name"
         );
         foreach ($products as $r) {
-            $rows[] = ['entity' => 'Product', 'name' => $r['name'], 'link' => '/admin/products/' . $r['id'] . '/edit'];
+            $add([
+                'entity'               => 'Product',
+                'type'                 => 'product',
+                'id'                   => (int) $r['id'],
+                'name'                 => (string) $r['name'],
+                'link'                 => '/admin/products/' . $r['id'] . '/edit',
+                'seo_title'            => $r['seo_title'],
+                'meta_description'     => $r['meta_description'],
+                'title_fallback'       => $r['name'] . ' | Lala Mobiles',
+                'description_fallback' => excerpt(trim(strip_tags((string) $r['description'])), 155),
+            ]);
         }
 
-        $cats = Database::fetchAll(
-            "SELECT c.id, c.name FROM categories c
+        $categories = Database::fetchAll(
+            "SELECT c.id, c.name, c.intro, m.seo_title, m.meta_description
+             FROM categories c
              LEFT JOIN seo_meta m ON m.entity_type = 'category' AND m.entity_id = c.id
-             WHERE c.status = 'active' AND (m.seo_title IS NULL OR m.seo_title = '')"
+             WHERE c.status = 'active'
+             ORDER BY c.name"
         );
-        foreach ($cats as $r) {
-            $rows[] = ['entity' => 'Category', 'name' => $r['name'], 'link' => '/admin/categories/' . $r['id'] . '/edit'];
+        foreach ($categories as $r) {
+            $intro = trim(strip_tags((string) ($r['intro'] ?? '')));
+            $add([
+                'entity'               => 'Category',
+                'type'                 => 'category',
+                'id'                   => (int) $r['id'],
+                'name'                 => (string) $r['name'],
+                'link'                 => '/admin/categories/' . $r['id'] . '/edit',
+                'seo_title'            => $r['seo_title'],
+                'meta_description'     => $r['meta_description'],
+                'title_fallback'       => $r['name'] . ' in Pakistan — Best Prices',
+                'description_fallback' => $intro !== ''
+                    ? excerpt($intro, 155)
+                    : 'Shop ' . $r['name'] . ' at Lala Mobiles. Best prices in Pakistan with warranty and nationwide delivery.',
+            ]);
         }
 
         $brands = Database::fetchAll(
-            "SELECT b.id, b.name FROM brands b
+            "SELECT b.id, b.name, b.intro, m.seo_title, m.meta_description
+             FROM brands b
              LEFT JOIN seo_meta m ON m.entity_type = 'brand' AND m.entity_id = b.id
-             WHERE b.status = 'active' AND (m.seo_title IS NULL OR m.seo_title = '')"
+             WHERE b.status = 'active'
+             ORDER BY b.name"
         );
         foreach ($brands as $r) {
-            $rows[] = ['entity' => 'Brand', 'name' => $r['name'], 'link' => '/admin/brands/' . $r['id'] . '/edit'];
+            $intro = trim(strip_tags((string) ($r['intro'] ?? '')));
+            $add([
+                'entity'               => 'Brand',
+                'type'                 => 'brand',
+                'id'                   => (int) $r['id'],
+                'name'                 => (string) $r['name'],
+                'link'                 => '/admin/brands/' . $r['id'] . '/edit',
+                'seo_title'            => $r['seo_title'],
+                'meta_description'     => $r['meta_description'],
+                'title_fallback'       => $r['name'] . ' Mobile Phones Price in Pakistan',
+                'description_fallback' => $intro !== ''
+                    ? excerpt($intro, 155)
+                    : 'Explore ' . $r['name'] . ' phones at Lala Mobiles. Genuine devices with warranty and nationwide shipping.',
+            ]);
         }
 
+        $pages = Database::fetchAll(
+            "SELECT pg.id, pg.title, pg.intro, pg.body, m.seo_title, m.meta_description
+             FROM pages pg
+             LEFT JOIN seo_meta m ON m.entity_type = 'page' AND m.entity_id = pg.id
+             WHERE pg.status = 'published'
+             ORDER BY pg.title"
+        );
+        foreach ($pages as $r) {
+            $intro = trim(strip_tags((string) ($r['intro'] ?? '')));
+            $add([
+                'entity'               => 'Page',
+                'type'                 => 'page',
+                'id'                   => (int) $r['id'],
+                'name'                 => (string) $r['title'],
+                'link'                 => '/admin/pages/' . $r['id'] . '/edit',
+                'seo_title'            => $r['seo_title'],
+                'meta_description'     => $r['meta_description'],
+                'title_fallback'       => (string) $r['title'],
+                'description_fallback' => $intro !== ''
+                    ? excerpt($intro, 155)
+                    : excerpt(trim(strip_tags((string) $r['body'])), 155),
+            ]);
+        }
+
+        $posts = Database::fetchAll(
+            "SELECT bp.id, bp.title, bp.excerpt, bp.body, m.seo_title, m.meta_description
+             FROM blog_posts bp
+             LEFT JOIN seo_meta m ON m.entity_type = 'blog' AND m.entity_id = bp.id
+             WHERE bp.status = 'published'
+             ORDER BY bp.title"
+        );
+        foreach ($posts as $r) {
+            $excerpt = trim(strip_tags((string) ($r['excerpt'] ?? '')));
+            $add([
+                'entity'               => 'Blog post',
+                'type'                 => 'blog',
+                'id'                   => (int) $r['id'],
+                'name'                 => (string) $r['title'],
+                'link'                 => '/admin/blog/' . $r['id'] . '/edit',
+                'seo_title'            => $r['seo_title'],
+                'meta_description'     => $r['meta_description'],
+                'title_fallback'       => (string) $r['title'],
+                'description_fallback' => $excerpt !== ''
+                    ? excerpt($excerpt, 155)
+                    : excerpt(trim(strip_tags((string) $r['body'])), 155),
+            ]);
+        }
+
+        $filters = Database::fetchAll(
+            "SELECT fp.id, fp.name, fp.intro, m.seo_title, m.meta_description
+             FROM filter_pages fp
+             LEFT JOIN seo_meta m ON m.entity_type = 'filter' AND m.entity_id = fp.id
+             WHERE fp.status = 'published'
+             ORDER BY fp.name"
+        );
+        foreach ($filters as $r) {
+            $intro = trim(strip_tags((string) ($r['intro'] ?? '')));
+            $add([
+                'entity'               => 'Filter page',
+                'type'                 => 'filter',
+                'id'                   => (int) $r['id'],
+                'name'                 => (string) $r['name'],
+                'link'                 => '/admin/seo/filter-pages/' . $r['id'] . '/edit',
+                'seo_title'            => $r['seo_title'],
+                'meta_description'     => $r['meta_description'],
+                'title_fallback'       => $r['name'] . ' in Pakistan — Lala Mobiles',
+                'description_fallback' => $intro !== ''
+                    ? excerpt($intro, 155)
+                    : 'Shop ' . $r['name'] . ' at Lala Mobiles with warranty and nationwide delivery.',
+            ]);
+        }
+
+        return $rows;
+    }
+
+    private static function missingTitles(): array
+    {
+        $rows = [];
+        foreach (self::entities() as $e) {
+            if (!$e['has_title']) {
+                $rows[] = ['entity' => $e['entity'], 'name' => $e['name'], 'link' => $e['link']];
+            }
+        }
         return [
             'label' => 'Missing custom SEO titles',
-            'description' => 'Entities relying on auto-generated titles. Provide unique custom titles for the highest-traffic pages first.',
+            'description' => 'Public pages relying on auto-generated titles instead of a stored seo_meta title (products, categories, brands, pages, blog posts, filter pages, homepage and blog index). Provide unique custom titles for every entity.',
             'rows' => $rows,
         ];
     }
@@ -91,27 +280,14 @@ final class SeoAudit
     private static function missingDescriptions(): array
     {
         $rows = [];
-        $products = Database::fetchAll(
-            "SELECT p.id, p.name FROM products p
-             LEFT JOIN seo_meta m ON m.entity_type = 'product' AND m.entity_id = p.id
-             WHERE p.status IN ('active','discontinued')
-               AND (m.meta_description IS NULL OR m.meta_description = '')
-             ORDER BY p.name"
-        );
-        foreach ($products as $r) {
-            $rows[] = ['entity' => 'Product', 'name' => $r['name'], 'link' => '/admin/products/' . $r['id'] . '/edit'];
-        }
-        $cats = Database::fetchAll(
-            "SELECT c.id, c.name FROM categories c
-             LEFT JOIN seo_meta m ON m.entity_type = 'category' AND m.entity_id = c.id
-             WHERE c.status = 'active' AND (m.meta_description IS NULL OR m.meta_description = '')"
-        );
-        foreach ($cats as $r) {
-            $rows[] = ['entity' => 'Category', 'name' => $r['name'], 'link' => '/admin/categories/' . $r['id'] . '/edit'];
+        foreach (self::entities() as $e) {
+            if (!$e['has_description']) {
+                $rows[] = ['entity' => $e['entity'], 'name' => $e['name'], 'link' => $e['link']];
+            }
         }
         return [
             'label' => 'Missing custom meta descriptions',
-            'description' => 'Pages using an auto-extracted description. Write unique, compelling descriptions for key landing pages.',
+            'description' => 'Public pages relying on an auto-extracted description instead of a stored seo_meta description (products, categories, brands, pages, blog posts, filter pages, homepage and blog index). Write unique, compelling descriptions for every entity.',
             'rows' => $rows,
         ];
     }
@@ -119,27 +295,34 @@ final class SeoAudit
     private static function duplicateTitles(): array
     {
         $rows = [];
-        // Auto titles repeat when two products share a name pattern — detect final rendered titles.
         $seen = [];
-        $products = Database::fetchAll(
-            "SELECT p.id, p.name, p.slug, COALESCE(m.seo_title, CONCAT(p.name, ' | Lala Mobiles')) AS title
-             FROM products p LEFT JOIN seo_meta m ON m.entity_type='product' AND m.entity_id=p.id
-             WHERE p.status IN ('active','discontinued')"
-        );
-        foreach ($products as $p) {
-            $key = mb_strtolower(trim($p['title']));
-            $seen[$key][] = ['entity' => 'Product', 'name' => $p['name'], 'link' => '/admin/products/' . $p['id'] . '/edit'];
+        foreach (self::entities() as $e) {
+            $title = trim($e['title']);
+            if ($title === '') {
+                continue;
+            }
+            $key = mb_strtolower($title);
+            $seen[$key]['title'] = $title;
+            $seen[$key]['entities'][] = [
+                'entity' => $e['entity'],
+                'name'   => $e['name'],
+                'link'   => $e['link'],
+            ];
         }
-        foreach ($seen as $title => $entities) {
-            if (count($entities) > 1) {
-                foreach ($entities as $e) {
-                    $rows[] = $e + ['issue' => 'Duplicate title: "' . $title . '" (' . count($entities) . ' pages)'];
-                }
+        foreach ($seen as $group) {
+            $entities = $group['entities'];
+            if (count($entities) < 2) {
+                continue;
+            }
+            foreach ($entities as $row) {
+                $rows[] = $row + [
+                    'issue' => 'Duplicate title: "' . excerpt($group['title'], 80) . '" (' . count($entities) . ' pages)',
+                ];
             }
         }
         return [
             'label' => 'Duplicate titles',
-            'description' => 'Products sharing the exact same rendered <title>. Make each title unique (include model, storage, or variant).',
+            'description' => 'Public pages sharing the exact same rendered <title>. Make each title unique (include model, storage, or page context).',
             'rows' => $rows,
         ];
     }
@@ -148,25 +331,33 @@ final class SeoAudit
     {
         $rows = [];
         $seen = [];
-        $products = Database::fetchAll(
-            "SELECT p.id, p.name, COALESCE(m.meta_description, LEFT(REPLACE(REPLACE(p.description,'<p>',''),' </p>',''),155)) AS d
-             FROM products p LEFT JOIN seo_meta m ON m.entity_type='product' AND m.entity_id=p.id
-             WHERE p.status IN ('active','discontinued') AND COALESCE(m.meta_description,'') <> ''"
-        );
-        foreach ($products as $p) {
-            $key = mb_strtolower(trim((string) $p['d']));
-            $seen[$key][] = ['entity' => 'Product', 'name' => $p['name'], 'link' => '/admin/products/' . $p['id'] . '/edit'];
+        foreach (self::entities() as $e) {
+            $description = trim($e['description']);
+            if ($description === '') {
+                continue;
+            }
+            $key = mb_strtolower($description);
+            $seen[$key]['description'] = $description;
+            $seen[$key]['entities'][] = [
+                'entity' => $e['entity'],
+                'name'   => $e['name'],
+                'link'   => $e['link'],
+            ];
         }
-        foreach ($seen as $desc => $entities) {
-            if (count($entities) > 1 && $desc !== '') {
-                foreach ($entities as $e) {
-                    $rows[] = $e + ['issue' => 'Duplicate description shared by ' . count($entities) . ' products'];
-                }
+        foreach ($seen as $group) {
+            $entities = $group['entities'];
+            if (count($entities) < 2) {
+                continue;
+            }
+            foreach ($entities as $row) {
+                $rows[] = $row + [
+                    'issue' => 'Duplicate description shared by ' . count($entities) . ' pages',
+                ];
             }
         }
         return [
             'label' => 'Duplicate meta descriptions',
-            'description' => 'Products with identical custom meta descriptions. Rewrite each one individually.',
+            'description' => 'Public pages with identical meta descriptions. Rewrite each one individually.',
             'rows' => $rows,
         ];
     }
@@ -174,17 +365,14 @@ final class SeoAudit
     private static function overlongTitles(): array
     {
         $rows = [];
-        $products = Database::fetchAll(
-            "SELECT p.id, p.name, COALESCE(m.seo_title, CONCAT(p.name, ' | Lala Mobiles')) AS title
-             FROM products p LEFT JOIN seo_meta m ON m.entity_type='product' AND m.entity_id=p.id
-             WHERE p.status IN ('active','discontinued')"
-        );
-        foreach ($products as $p) {
-            if (MetaResolver::titleTooLong((string) $p['title'])) {
+        foreach (self::entities() as $e) {
+            $title = trim($e['title']);
+            if ($title !== '' && MetaResolver::titleTooLong($title)) {
                 $rows[] = [
-                    'entity' => 'Product', 'name' => $p['name'],
-                    'link' => '/admin/products/' . $p['id'] . '/edit',
-                    'issue' => mb_strlen($p['title']) . ' chars: "' . excerpt((string) $p['title'], 80) . '"',
+                    'entity' => $e['entity'],
+                    'name'   => $e['name'],
+                    'link'   => $e['link'],
+                    'issue'  => mb_strlen($title) . ' chars: "' . excerpt($title, 80) . '"',
                 ];
             }
         }
@@ -198,17 +386,14 @@ final class SeoAudit
     private static function overlongDescriptions(): array
     {
         $rows = [];
-        $products = Database::fetchAll(
-            "SELECT p.id, p.name, COALESCE(m.meta_description, '') AS d
-             FROM products p LEFT JOIN seo_meta m ON m.entity_type='product' AND m.entity_id=p.id
-             WHERE p.status IN ('active','discontinued') AND COALESCE(m.meta_description,'') <> ''"
-        );
-        foreach ($products as $p) {
-            if (MetaResolver::descriptionTooLong((string) $p['d'])) {
+        foreach (self::entities() as $e) {
+            $description = trim($e['description']);
+            if ($description !== '' && MetaResolver::descriptionTooLong($description)) {
                 $rows[] = [
-                    'entity' => 'Product', 'name' => $p['name'],
-                    'link' => '/admin/products/' . $p['id'] . '/edit',
-                    'issue' => mb_strlen($p['d']) . ' chars',
+                    'entity' => $e['entity'],
+                    'name'   => $e['name'],
+                    'link'   => $e['link'],
+                    'issue'  => mb_strlen($description) . ' chars',
                 ];
             }
         }

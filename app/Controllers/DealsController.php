@@ -36,13 +36,17 @@ final class DealsController extends BaseController
         unset( $userFilters[ 'discount' ] );
         $isFiltered = $userFilters !== [];
 
+        $noindex = $isFiltered
+            || (int) ( $listing[ 'total' ] ?? 0 ) === 0
+            || ( $page > 1 && ( $listing[ 'items' ] ?? [] ) === [] );
+
         $seo = $this->resolveMeta(
-            'home',
+            'page',
             0,
             'Current offers — Lala Mobiles',
             'Browse products with a genuine reduced price at Lala Mobiles.',
             '/deals',
-            [ 'robots' => $isFiltered ? 'noindex,follow' : 'index,follow' ]
+            [ 'robots' => $noindex ? 'noindex,follow' : 'index,follow' ]
         );
 
         $this->renderPage( $seo, [], 'listing', [

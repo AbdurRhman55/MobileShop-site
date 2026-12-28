@@ -6,7 +6,7 @@ if ( ( $audioProducts ?? [] ) === [] ) {
 ?>
 <section class = 'shell mt-16' aria-labelledby = 'audio-heading'>
 <div class = 'relative overflow-hidden rounded-2xl bg-slate-950 px-6 py-8 text-white sm:px-9 md:py-10'>
-<div class = 'absolute inset-0 opacity-25' aria-hidden = 'true'><img src = 'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?auto=format&fit=crop&w=1800&q=82' alt = '' loading = 'lazy' class = 'h-full w-full object-cover'></div>
+<div class = 'absolute inset-0 opacity-25' aria-hidden = 'true'><img src = 'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?auto=format&fit=crop&w=1800&q=82' alt = 'Headphones and audio accessories' width = '1800' height = '1200' loading = 'lazy' decoding = 'async' class = 'h-full w-full object-cover'></div>
 <div class = 'absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/90 to-slate-900/35' aria-hidden = 'true'></div>
 <div class = 'relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between'>
 <div class = 'max-w-2xl'>

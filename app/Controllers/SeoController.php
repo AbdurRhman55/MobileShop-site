@@ -48,6 +48,8 @@ final class SeoController extends BaseController
         if (!SeoSettings::feedEnabled()) {
             throw new Http(404, 'Product feed is not enabled.');
         }
+        // The Merchant Center feed is a data endpoint, not a search landing page.
+        header('X-Robots-Tag: noindex, nofollow');
         $this->xml(MerchantFeed::generateXml(), 'product feed');
     }
 

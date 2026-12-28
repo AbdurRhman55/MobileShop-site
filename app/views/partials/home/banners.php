@@ -32,7 +32,7 @@ $attr = $url !== null ? ' href="' . e( $url ) . '"' : '';
 
 class = "group relative flex h-full min-h-[180px] flex-col justify-between overflow-hidden rounded-xl p-6 <?= $t['bg'] ?> <?= $t['text'] ?> transition-all duration-200 <?= $url !== null ? 'hover:-translate-y-0.5 hover:shadow-lift' : '' ?>">
 <?php if ( $imgUrl !== '' ): ?>
-<img src = "<?= e($imgUrl) ?>" alt = '' width = '600' height = '400' loading = 'lazy' decoding = 'async'
+<img src = "<?= e($imgUrl) ?>" alt = "<?= e($bn['title']) ?>" width = '600' height = '400' loading = 'lazy' decoding = 'async'
 
 class = "absolute inset-0 h-full w-full object-cover opacity-25 transition-transform duration-500 <?= $url !== null ? 'group-hover:scale-105' : '' ?>">
 <span class = "absolute inset-0 <?= $t['bg'] ?> opacity-30"></span>

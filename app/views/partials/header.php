@@ -73,7 +73,7 @@ $desktopCategories = array_values(array_filter(
 /** Build a category tile icon from its image or fall back to a generic glyph. */
 $catIcon = function (array $c): string {
     if (!empty($c['image'])) {
-        return '<img src="' . e(image_url($c['image'])) . '" alt="" width="48" height="48" loading="lazy" decoding="async" class="h-12 w-12 rounded-xl object-cover bg-surface-sunken">';
+        return '<img src="' . e(image_url($c['image'])) . '" alt="' . e((string) ($c['name'] ?? '')) . '" width="48" height="48" loading="lazy" decoding="async" class="h-12 w-12 rounded-xl object-cover bg-surface-sunken">';
     }
     return '<span class="h-12 w-12 rounded-xl bg-gradient-to-br from-electric-500/15 to-violet-600/15 grid place-items-center text-electric-600" aria-hidden="true">'
         . '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-6 w-6"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>'
@@ -162,7 +162,7 @@ $navActive = static function (string $path) use ($currentPath): string {
 
         <!-- Logo -->
         <a href="/" class="flex shrink-0 items-center py-1" aria-label="<?= e($siteName) ?> — home">
-            <img src="/img/logo.png" alt="<?= e($siteName) ?>" width="180" height="117"
+            <img src="/img/logo.png" alt="<?= e($siteName) ?>" width="180" height="117" loading="eager" decoding="async"
                  class="h-10 w-auto min-[360px]:h-11 md:h-13 object-contain drop-shadow-sm transition-transform hover:scale-105" fetchpriority="high">
         </a>
 
@@ -310,7 +310,7 @@ $navActive = static function (string $path) use ($currentPath): string {
                                 <div class="col-span-4 border-l border-line/50">
                                     <a href="/category/<?= e($cat['slug']) ?>" class="group relative flex h-full min-h-72 flex-col justify-end overflow-hidden bg-slate-900 p-6 text-white">
                                         <?php if (!empty($cat['banner_image'] ?? $cat['image'] ?? null)): ?>
-                                        <img src="<?= e(image_url($cat['banner_image'] ?? $cat['image'])) ?>" alt="" width="640" height="480" loading="lazy"
+                                        <img src="<?= e(image_url($cat['banner_image'] ?? $cat['image'])) ?>" alt="<?= e($cat['name']) ?>" width="640" height="480" loading="lazy" decoding="async"
                                              class="absolute inset-0 h-full w-full object-cover opacity-50 transition duration-300 group-hover:opacity-60 group-hover:scale-105">
                                         <?php endif; ?>
                                         <span class="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-900/40 to-transparent"></span>
@@ -358,7 +358,7 @@ $navActive = static function (string $path) use ($currentPath): string {
        class="fixed inset-y-0 left-0 z-[70] flex w-[88%] max-w-sm -translate-x-full flex-col bg-white shadow-2xl transition-transform duration-300"
        aria-label="Mobile menu" aria-hidden="true" role="dialog" aria-modal="true">
     <div class="flex h-16 shrink-0 items-center justify-between border-b border-line px-4">
-        <img src="/img/logo.png" alt="<?= e($siteName) ?>" class="h-10 w-auto object-contain">
+        <img src="/img/logo.png" alt="<?= e($siteName) ?>" width="391" height="246" loading="eager" decoding="async" class="h-10 w-auto object-contain">
         <button type="button" id="drawer-close" class="grid h-10 w-10 place-items-center rounded-xl hover:bg-surface-sunken" aria-label="Close menu">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-5 w-5"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>

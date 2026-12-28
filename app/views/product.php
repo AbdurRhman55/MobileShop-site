@@ -484,8 +484,8 @@ $waIcon = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path
                     <div id="gallery-stage" class="pdp-stage relative min-w-0">
                         <img id="gallery-main"
                              src="<?= e($gallery[0]['path']) ?>"
-                             alt="<?= e($gallery[0]['alt']) ?>"
-                             width="960" height="960"
+                             alt="<?= e(($gallery[0]['alt'] ?? '') !== '' ? $gallery[0]['alt'] : $product['name']) ?>"
+                             width="960" height="960" loading="eager"
                              fetchpriority="high" decoding="async"
                              data-gallery-main
                              class="pdp-stage-img">
@@ -521,7 +521,7 @@ $waIcon = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path
                             <button type="button" class="pdp-thumb<?= $i === 0 ? ' is-active' : '' ?>"
                                     data-gallery-thumb data-src="<?= e($g['path']) ?>" data-alt="<?= e($g['alt']) ?>"
                                     aria-label="View image <?= $i + 1 ?>" aria-pressed="<?= $i === 0 ? 'true' : 'false' ?>">
-                                <img src="<?= e($g['path']) ?>" alt="" width="96" height="96" loading="lazy" decoding="async">
+                                <img src="<?= e($g['path']) ?>" alt="<?= e(($g['alt'] ?? '') !== '' ? $g['alt'] : $product['name'] . ' image ' . ($i + 1)) ?>" width="96" height="96" loading="lazy" decoding="async">
                             </button>
                         </li>
                         <?php endforeach; ?>
@@ -940,7 +940,7 @@ $waIcon = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path
 
 <div id="gallery-lightbox" class="fixed inset-0 z-[95] hidden items-center justify-center bg-slate-950/90 p-4" role="dialog" aria-modal="true" aria-label="Product image preview" data-gallery-lightbox>
     <button type="button" class="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20" data-gallery-lightbox-close aria-label="Close image preview"><?= $pdpIcon('close', 'h-6 w-6') ?></button>
-    <img src="<?= e($gallery[0]['path']) ?>" alt="<?= e($gallery[0]['alt']) ?>" class="max-h-[88vh] max-w-full rounded-xl object-contain" data-gallery-lightbox-image>
+    <img src="<?= e($gallery[0]['path']) ?>" alt="<?= e(($gallery[0]['alt'] ?? '') !== '' ? $gallery[0]['alt'] : $product['name']) ?>" width="1200" height="1200" loading="lazy" decoding="async" class="max-h-[88vh] max-w-full rounded-xl object-contain" data-gallery-lightbox-image>
 </div>
 
 <?php if ($variantMatrix !== []): ?>

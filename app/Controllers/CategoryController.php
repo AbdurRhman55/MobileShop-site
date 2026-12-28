@@ -52,6 +52,16 @@ use App\Seo\Url;
             ? excerpt( strip_tags( $category[ 'intro' ] ), 155 )
             : 'Shop ' . $category[ 'name' ] . ' at Lala Mobiles. Best prices in Pakistan with warranty and nationwide delivery.';
 
+            // Empty categories stay navigable for customers but are not useful
+            // landing pages until stock exists: keep them out of the index.
+            // The same applies to any listing page that renders zero results.
+            $hasActiveProducts = Catalog::activeProductCountInSubtree( (int) $category[ 'id' ] ) > 0;
+            $noindex = !$hasActiveProducts
+                || (int) ( $listing[ 'total' ] ?? 0 ) === 0
+                || ( $page > 1 && ( $listing[ 'items' ] ?? [] ) === [] );
+            $robots = $noindex ? 'noindex,follow' : $seoRules[ 'robots' ];
+            $seoRules[ 'robots' ] = $robots;
+
             $seo = $this->resolveMeta(
                 'category',
                 ( int ) $category[ 'id' ],
@@ -59,7 +69,7 @@ use App\Seo\Url;
                 $autoDesc,
                 $seoRules[ 'canonical_path' ],
                 [
-                    'robots' => $seoRules[ 'robots' ],
+                    'robots' => $robots,
                     'og_type' => 'website',
                 ],
             );

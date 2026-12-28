@@ -145,13 +145,9 @@ final class SitemapGenerator
                      WHERE p.status IN ('active','discontinued')" . self::indexableClause('product', 'p')
                 );
             case 'categories':
-                return (int) Database::fetchColumn(
-                    "SELECT COUNT(*) FROM categories c WHERE c.status = 'active'" . self::indexableClause('category', 'c')
-                );
+                return count(self::categoryRows());
             case 'brands':
-                return (int) Database::fetchColumn(
-                    "SELECT COUNT(*) FROM brands b WHERE b.status = 'active'" . self::indexableClause('brand', 'b')
-                );
+                return count(self::brandRows());
             case 'pages':
                 return (int) Database::fetchColumn(
                     "SELECT COUNT(*) FROM pages p WHERE p.status = 'published'" . self::indexableClause('page', 'p')
@@ -214,26 +210,18 @@ final class SitemapGenerator
                 ], $rows);
 
             case 'categories':
-                $cats = Database::fetchAll(
-                    "SELECT c.slug, c.updated_at FROM categories c WHERE c.status = 'active'"
-                    . self::indexableClause('category', 'c') . ' ORDER BY c.id'
-                );
                 return array_map(static fn(array $r) => [
                     'loc' => Url::absolute('/category/' . $r['slug']),
                     'lastmod' => date('c', strtotime($r['updated_at'])),
                     'priority' => 0.9,
-                ], $cats);
+                ], self::categoryRows());
 
             case 'brands':
-                $brands = Database::fetchAll(
-                    "SELECT b.slug, b.updated_at FROM brands b WHERE b.status = 'active'"
-                    . self::indexableClause('brand', 'b') . ' ORDER BY b.id'
-                );
                 return array_map(static fn(array $r) => [
                     'loc' => Url::absolute('/brand/' . $r['slug']),
                     'lastmod' => date('c', strtotime($r['updated_at'])),
                     'priority' => 0.8,
-                ], $brands);
+                ], self::brandRows());
 
             case 'pages':
                 $rows = Database::fetchAll(
@@ -276,6 +264,41 @@ final class SitemapGenerator
         return [];
     }
 
+    /**
+     * Active categories that actually contain at least one active product in
+     * their subtree. Empty categories stay navigable but are excluded from the
+     * sitemap (and are noindexed by the controller).
+     *
+     * @return array<int, array{id:int|string,slug:string,updated_at:string}>
+     */
+    private static function categoryRows(): array
+    {
+        $cats = Database::fetchAll(
+            "SELECT c.id, c.slug, c.updated_at FROM categories c WHERE c.status = 'active'"
+            . self::indexableClause('category', 'c') . ' ORDER BY c.id'
+        );
+        return array_values(array_filter(
+            $cats,
+            static fn(array $c): bool => \App\Models\Catalog::activeProductCountInSubtree((int) $c['id']) > 0
+        ));
+    }
+
+    /**
+     * Active brands with at least one active product (empty brand pages are
+     * noindexed by the controller and omitted from the sitemap).
+     *
+     * @return array<int, array{slug:string,updated_at:string}>
+     */
+    private static function brandRows(): array
+    {
+        return Database::fetchAll(
+            "SELECT b.slug, b.updated_at FROM brands b
+             WHERE b.status = 'active'
+               AND EXISTS (SELECT 1 FROM products p WHERE p.brand_id = b.id AND p.status = 'active')"
+            . self::indexableClause('brand', 'b') . ' ORDER BY b.id'
+        );
+    }
+
     /** Content fingerprint used to invalidate the cache when data changes. */
     private static function sectionFingerprint(string $section): string
     {
@@ -294,7 +317,32 @@ final class SitemapGenerator
             $cnt = Database::fetchColumn("SELECT COUNT(*) FROM `$t`");
             $parts[] = "$t:$max:$cnt";
         }
+        $parts[] = 'seo_meta:' . self::seoMetaFingerprint();
+        if ($section === 'home') {
+            $parts[] = 'settings:' . self::settingsFingerprint();
+        }
         return implode('|', $parts);
+    }
+
+    /** Hash of all SEO meta rows so metadata edits invalidate cached sitemaps. */
+    private static function seoMetaFingerprint(): string
+    {
+        $rows = Database::fetchAll(
+            "SELECT entity_type, entity_id, COALESCE(seo_title,''), COALESCE(meta_description,''),
+                    COALESCE(canonical_path,''), COALESCE(robots,''), COALESCE(updated_at,'')
+             FROM seo_meta ORDER BY entity_type, entity_id"
+        );
+        return md5((string) json_encode($rows));
+    }
+
+    /** Hash of SEO settings (homepage title/description, indexability, etc.). */
+    private static function settingsFingerprint(): string
+    {
+        $rows = Database::fetchAll(
+            "SELECT setting_key, COALESCE(setting_value,''), COALESCE(updated_at,'')
+             FROM settings ORDER BY setting_key"
+        );
+        return md5((string) json_encode($rows));
     }
 
     private static function globalLastModified(): string
@@ -303,8 +351,12 @@ final class SitemapGenerator
             "SELECT GREATEST(
                 COALESCE((SELECT MAX(updated_at) FROM products), '1970-01-01'),
                 COALESCE((SELECT MAX(updated_at) FROM categories), '1970-01-01'),
+                COALESCE((SELECT MAX(updated_at) FROM brands), '1970-01-01'),
                 COALESCE((SELECT MAX(updated_at) FROM blog_posts), '1970-01-01'),
-                COALESCE((SELECT MAX(updated_at) FROM pages), '1970-01-01')
+                COALESCE((SELECT MAX(updated_at) FROM pages), '1970-01-01'),
+                COALESCE((SELECT MAX(updated_at) FROM filter_pages), '1970-01-01'),
+                COALESCE((SELECT MAX(updated_at) FROM seo_meta), '1970-01-01'),
+                COALESCE((SELECT MAX(updated_at) FROM settings), '1970-01-01')
             )"
         );
         return date('c', strtotime((string) $max));

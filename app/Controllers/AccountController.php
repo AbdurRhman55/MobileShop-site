@@ -138,7 +138,7 @@ final class AccountController extends BaseController
 
         $this->renderPage(
             $this->resolveMeta(
-                'home',
+                'page',
                 0,
                 'Your account — Lala Mobiles',
                 'Manage your customer account and order history.',
@@ -165,7 +165,7 @@ final class AccountController extends BaseController
 
         $this->renderPage(
             $this->resolveMeta(
-                'home',
+                'page',
                 0,
                 'Order ' . $order['reference'] . ' — Lala Mobiles',
                 'Order status, payment instructions and invoice.',
@@ -314,7 +314,7 @@ final class AccountController extends BaseController
 
         $this->renderPage(
             $this->resolveMeta(
-                'home',
+                'page',
                 0,
                 $title . ' — Lala Mobiles',
                 'Customer account access.',

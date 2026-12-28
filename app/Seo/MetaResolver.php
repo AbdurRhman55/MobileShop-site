@@ -59,14 +59,30 @@ final class MetaResolver
             $description = (string) SeoSettings::get('default_seo_description', '');
         }
 
+        // Keep rendered meta within search-engine display limits. Stored rows
+        // are authored to fit, but auto-generated fallbacks can run long.
+        $title       = self::clamp($title, self::TITLE_MAX);
+        $description = self::clamp($description, self::DESCRIPTION_MAX);
+
         /* ---------------------------------------------------- canonical -- */
         $canonicalPathResolved = Url::canonicalPath($canonicalPath, $row['canonical_path'] ?? null);
         $canonical = Url::absolute($canonicalPathResolved);
 
         /* ------------------------------------------------------ robots -- */
-        $robots = trim((string) ($row['robots'] ?? ''));
-        if ($robots === '') {
-            $robots = $overrides['robots'] ?? 'index,follow';
+        // A controller-supplied noindex (filtered/faceted URLs, empty listings,
+        // private areas) is a hard rule and must never be overridden by a stored
+        // row's default index,follow. Otherwise the stored row is the admin
+        // override, falling back to the controller/default value.
+        $rowRobots      = trim((string) ($row['robots'] ?? ''));
+        $overrideRobots = trim((string) ($overrides['robots'] ?? ''));
+        if ($overrideRobots !== '' && str_contains($overrideRobots, 'noindex')) {
+            $robots = $overrideRobots;
+        } elseif ($rowRobots !== '') {
+            $robots = $rowRobots;
+        } elseif ($overrideRobots !== '') {
+            $robots = $overrideRobots;
+        } else {
+            $robots = 'index,follow';
         }
         // Staging / whole-site noindex guard always wins.
         if (!SeoSettings::siteIndexable()) {
@@ -76,18 +92,24 @@ final class MetaResolver
         /* ---------------------------------------------------- OpenGraph -- */
         $ogImage = trim((string) ($row['og_image'] ?? ''));
         if ($ogImage === '') {
-            $ogImage = (string) ($overrides['og_image'] ?? SeoSettings::get('og_default_image', 'img/og-default.svg'));
+            $ogImage = (string) ($overrides['og_image'] ?? SeoSettings::get('og_default_image', 'img/og-default.png'));
         }
-        $ogImageUrl = preg_match('#^https?://#i', $ogImage) ? $ogImage : Url::absolute($ogImage);
+        $ogImageUrl = $ogImage === ''
+            ? Url::absolute('img/og-default.png')
+            : (preg_match('#^https?://#i', $ogImage) ? $ogImage : Url::absolute($ogImage));
+        [$ogWidth, $ogHeight] = self::imageDimensions($ogImageUrl);
 
         $og = [
-            'title'       => trim((string) ($row['og_title'] ?? '')) ?: $title,
-            'description' => trim((string) ($row['og_description'] ?? '')) ?: $description,
-            'image'       => $ogImageUrl,
-            'url'         => $canonical,
-            'type'        => trim((string) ($row['og_type'] ?? '')) ?: ($overrides['og_type'] ?? 'website'),
-            'site_name'   => $siteName,
-            'locale'      => 'en_PK',
+            'title'        => trim((string) ($row['og_title'] ?? '')) ?: $title,
+            'description'  => trim((string) ($row['og_description'] ?? '')) ?: $description,
+            'image'        => $ogImageUrl,
+            'image_width'  => $ogWidth,
+            'image_height' => $ogHeight,
+            'image_alt'    => $title,
+            'url'          => $canonical,
+            'type'         => trim((string) ($row['og_type'] ?? '')) ?: ($overrides['og_type'] ?? 'website'),
+            'site_name'    => $siteName,
+            'locale'       => 'en_PK',
         ];
 
         /* ------------------------------------------------------ Twitter -- */
@@ -176,6 +198,56 @@ final class MetaResolver
             $out[] = $doc->saveHTML($child);
         }
         return implode("\n", $out);
+    }
+
+    /* ------------------------------------------------------- helpers -- */
+
+    /** Trim a meta string to a hard character limit at a word boundary. */
+    private static function clamp(string $text, int $max): string
+    {
+        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
+        if (mb_strlen($text) <= $max) {
+            return $text;
+        }
+        $limit = max(1, $max - 1); // reserve space for the ellipsis
+        $cut   = mb_substr($text, 0, $limit + 1);
+        $space = mb_strrpos($cut, ' ');
+        $base  = $space !== false && $space > 0
+            ? mb_substr($cut, 0, $space)
+            : mb_substr($text, 0, $limit);
+        $base = rtrim($base, " \t\n\r\0\x0B,.;:-\x{2014}\x{2013}");
+        return $base . '…';
+    }
+
+    /**
+     * Inspect the local file behind an OG image URL so og:image:width/height
+     * reflect the real asset (1200x630 default, 1200x1200 product photos).
+     *
+     * @return array{0:int,1:int}
+     */
+    private static function imageDimensions(string $url): array
+    {
+        $rel      = $url;
+        $origin   = rtrim(Url::origin(), '/');
+        $fallback = [1200, 630];
+
+        if (stripos($rel, $origin . '/') === 0) {
+            $rel = substr($rel, strlen($origin) + 1);
+        } elseif (preg_match('#^https?://#i', $rel)) {
+            return str_contains($rel, '/img/products/') ? [1200, 1200] : $fallback;
+        }
+        $rel = ltrim($rel, '/');
+        if (str_starts_with($rel, 'img/products/')) {
+            $fallback = [1200, 1200];
+        }
+        $file = function_exists('public_path') ? public_path($rel) : (BASE_PATH . '/public/' . $rel);
+        if (is_file($file)) {
+            $size = @getimagesize($file);
+            if (is_array($size) && !empty($size[0]) && !empty($size[1])) {
+                return [(int) $size[0], (int) $size[1]];
+            }
+        }
+        return $fallback;
     }
 
     /* -------------------------------------------------- length checks -- */

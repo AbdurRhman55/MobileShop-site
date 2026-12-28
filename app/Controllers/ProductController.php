@@ -6,7 +6,6 @@ namespace App\Controllers;
 
 use App\Core\Http;
 use App\Core\HttpRedirect;
-use App\Core\View;
 use App\Models\Product;
 use App\Models\Catalog;
 use App\Seo\StructuredData;
@@ -49,13 +48,7 @@ final class ProductController extends BaseController
                 }
             }
             // No replacement: honest 410 Gone (this product was removed on purpose).
-            http_response_code(410);
-            echo View::render('errors/error', [
-                'status'  => 410,
-                'title'   => 'Product Removed',
-                'message' => 'This product has been permanently removed from our catalogue.',
-            ]);
-            return;
+            Http::errorResponse(410, 'This product has been permanently removed from our catalogue.');
         }
 
         /* ----------------------------------------------- variant -- */
