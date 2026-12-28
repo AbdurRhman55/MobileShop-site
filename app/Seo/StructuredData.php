@@ -305,8 +305,8 @@ final class StructuredData
                 '@type' => 'WebPage',
                 '@id'   => $canonicalUrl,
             ],
-            'datePublished' => $post['published_at'] ?? $post['created_at'],
-            'dateModified'  => $post['updated_at'] ?? ($post['published_at'] ?? $post['created_at']),
+            'datePublished' => self::isoDate($post['published_at'] ?? $post['created_at'] ?? null),
+            'dateModified'  => self::isoDate($post['updated_at'] ?? ($post['published_at'] ?? $post['created_at'] ?? null)),
             'author' => [
                 '@type' => 'Person',
                 'name'  => (string) ($post['author_name'] ?? 'Lala Mobiles Team'),
@@ -397,6 +397,17 @@ final class StructuredData
      * Inline Organization node for publisher/provider references so the @id
      * is defined even on pages that do not emit the full Organization graph.
      */
+    /** Format a DB datetime as ISO 8601 with timezone offset for schema.org. */
+    private static function isoDate(?string $value): ?string
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return null;
+        }
+        $ts = strtotime($value);
+        return $ts !== false ? date('c', $ts) : null;
+    }
+
     private static function organizationNode(): array
     {
         $logoRel = (string) SeoSettings::get('organization_logo', 'img/logo.png');
