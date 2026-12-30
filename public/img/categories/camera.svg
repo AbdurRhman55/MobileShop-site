@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="camera category">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8fafc"/>
+      <stop offset="1" stop-color="#e2e8f0"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#334155"/>
+      <stop offset="1" stop-color="#94a3b8"/>
+    </linearGradient>
+    <filter id="shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#334155" flood-opacity=".28"/>
+    </filter>
+  </defs>
+  <rect width="320" height="320" fill="url(#bg)"/>
+  <circle cx="272" cy="44" r="96" fill="#fff" opacity=".38"/>
+  <circle cx="36" cy="292" r="82" fill="#fff" opacity=".26"/>
+  
+  <g filter="url(#shadow)">
+    <rect x="110" y="68" width="66" height="38" rx="12" fill="#0f172a"/>
+    <rect x="56" y="92" width="208" height="156" rx="28" fill="#0f172a"/>
+    <circle cx="160" cy="172" r="56" fill="#1e293b"/>
+    <circle cx="160" cy="172" r="42" fill="url(#screen)"/>
+    <circle cx="160" cy="172" r="24" fill="#0f172a" opacity=".85"/>
+    <circle cx="148" cy="158" r="9" fill="#fff" opacity=".55"/>
+    <circle cx="228" cy="122" r="9" fill="#334155"/>
+    <rect x="70" y="110" width="36" height="18" rx="7" fill="#334155"/>
+  </g>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="gaming category">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f5f3ff"/>
+      <stop offset="1" stop-color="#ede9fe"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5b21b6"/>
+      <stop offset="1" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <filter id="shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#5b21b6" flood-opacity=".28"/>
+    </filter>
+  </defs>
+  <rect width="320" height="320" fill="url(#bg)"/>
+  <circle cx="272" cy="44" r="96" fill="#fff" opacity=".38"/>
+  <circle cx="36" cy="292" r="82" fill="#fff" opacity=".26"/>
+  
+  <g filter="url(#shadow)">
+    <path d="M96 104h128c30 0 44 28 52 66 7 34-4 56-26 56-18 0-28-14-42-28h-96c-14 14-24 28-42 28-22 0-33-22-26-56 8-38 22-66 52-66z" fill="#0f172a"/>
+    <rect x="94" y="148" width="42" height="14" rx="5" fill="#fff" opacity=".92"/>
+    <rect x="108" y="134" width="14" height="42" rx="5" fill="#fff" opacity=".92"/>
+    <circle cx="208" cy="142" r="10" fill="#8b5cf6"/>
+    <circle cx="232" cy="162" r="10" fill="#5b21b6"/>
+    <circle cx="208" cy="182" r="10" fill="#fff" opacity=".9"/>
+    <circle cx="184" cy="162" r="10" fill="#fff" opacity=".65"/>
+  </g>
+</svg>

@@ -180,7 +180,7 @@ $navActive = static function (string $path) use ($currentPath): string {
                        data-search-input aria-autocomplete="list" aria-expanded="false" aria-controls="search-suggest">
                 <button type="submit" class="btn btn-dark btn-sm absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full">Search</button>
                 <div id="search-suggest" role="listbox"
-                     class="absolute z-50 mt-2 hidden w-full overflow-hidden rounded-2xl border border-line bg-white shadow-pop"
+                     class="absolute z-50 mt-2 hidden max-h-[70vh] w-full overflow-y-auto overscroll-contain rounded-2xl border border-line bg-white shadow-pop"
                      data-search-suggest></div>
             </form>
         </div>
@@ -248,7 +248,10 @@ $navActive = static function (string $path) use ($currentPath): string {
                 </svg>
                 <input type="search" id="mobile-search-input" name="q" placeholder="Search phones, tablets, brands…"
                        class="w-full rounded-full border border-line bg-surface-sunken py-2.5 pl-11 pr-4 text-sm focus:border-electric-400 focus:bg-white focus:outline-none"
-                       data-search-input>
+                       data-search-input aria-autocomplete="list" aria-expanded="false" aria-controls="mobile-search-suggest">
+                <div id="mobile-search-suggest" role="listbox"
+                     class="absolute left-0 right-0 z-50 mt-2 hidden max-h-[60vh] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-white shadow-pop"
+                     data-search-suggest></div>
             </form>
         </div>
     </div>

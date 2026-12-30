@@ -103,12 +103,9 @@ final class Product {
         // (brand, price, condition, rating, sort) works on /search too.
         $term = $search !== null ? trim( $search ) : '';
         if ( $term !== '' ) {
-            $like = '%' . $term . '%';
-            $filterSql     .= ' AND (p.name LIKE ? OR p.short_desc LIKE ? OR p.sku LIKE ? OR b.name LIKE ?)';
-            $filterParams[] = $like;
-            $filterParams[] = $like;
-            $filterParams[] = $like;
-            $filterParams[] = $like;
+            [ $searchSql, $searchParams ] = self::searchPredicate( $term );
+            $filterSql .= $searchSql;
+            array_push( $filterParams, ...$searchParams );
         }
 
         $where = "p.status IN ('active','discontinued') $filterSql";
@@ -151,15 +148,55 @@ final class Product {
     }
 
     public static function search( string $term, int $limit = 24 ): array {
-        $like = '%' . $term . '%';
+        [ $where, $params ] = self::searchPredicate( $term );
+        if ( $where === '' ) {
+            return [];
+        }
         return Database::fetchAll(
             "SELECT p.*, b.name AS brand_name, b.slug AS brand_slug
              FROM products p LEFT JOIN brands b ON b.id = p.brand_id
-             WHERE p.status IN ('active','discontinued')
-               AND (p.name LIKE ? OR p.short_desc LIKE ? OR p.sku LIKE ?)
-             ORDER BY p.featured DESC, p.name ASC LIMIT " . ( int ) $limit,
-            [ $like, $like, $like ]
+             WHERE p.status IN ('active','discontinued') $where
+             ORDER BY p.featured DESC, p.name ASC LIMIT " . max( 1, $limit ),
+            $params
         );
+    }
+
+    /**
+     * Build the SQL predicate + bound params for a search term.
+     *
+     * The term is split into words and every word must match somewhere in the
+     * product (name, slug, SKU, description, brand, category or a spec value),
+     * so partial and multi-word searches work ("s26", "samsung s26",
+     * "galaxy s26 ultra") instead of requiring the full product name.
+     * Model codes typed without spaces ("iphone16") also match a compacted
+     * copy of the product name/slug.
+     *
+     * @return array{0:string,1:array<int,string>}
+     */
+    private static function searchPredicate( string $term ): array {
+        $term = trim( ( string ) preg_replace( '/\s+/u', ' ', mb_strtolower( $term ) ) );
+        if ( $term === '' ) {
+            return [ '', [] ];
+        }
+        $tokens = array_values( array_filter( explode( ' ', $term ), static fn( string $t ): bool => $t !== '' ) );
+        $tokens = array_slice( $tokens, 0, 8 );
+
+        $clauses = [];
+        $params  = [];
+        foreach ( $tokens as $token ) {
+            $escaped = str_replace( [ '\\', '%', '_' ], [ '\\\\', '\\%', '\\_' ], $token );
+            $like    = '%' . $escaped . '%';
+            $compact = '%' . str_replace( [ ' ', '-', '_' ], '', $escaped ) . '%';
+
+            $clauses[] = "(p.name LIKE ? OR p.slug LIKE ? OR p.sku LIKE ? OR p.short_desc LIKE ? OR b.name LIKE ?"
+                . " OR REPLACE(REPLACE(LOWER(p.name), ' ', ''), '-', '') LIKE ?"
+                . " OR EXISTS (SELECT 1 FROM product_specs ps WHERE ps.product_id = p.id"
+                . "     AND (ps.spec_value LIKE ? OR ps.spec_label LIKE ?))"
+                . " OR EXISTS (SELECT 1 FROM categories sc WHERE sc.id = p.category_id AND sc.name LIKE ?))";
+            array_push( $params, $like, $like, $like, $like, $like, $compact, $like, $like, $like );
+        }
+
+        return [ ' AND ' . implode( ' AND ', $clauses ), $params ];
     }
 
     /** Effective price ( sale price when present ). */

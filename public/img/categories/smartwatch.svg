@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="smartwatch category">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f5f3ff"/>
+      <stop offset="1" stop-color="#ede9fe"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6d28d9"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+    <filter id="shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#6d28d9" flood-opacity=".28"/>
+    </filter>
+  </defs>
+  <rect width="320" height="320" fill="url(#bg)"/>
+  <circle cx="272" cy="44" r="96" fill="#fff" opacity=".38"/>
+  <circle cx="36" cy="292" r="82" fill="#fff" opacity=".26"/>
+  
+  <g filter="url(#shadow)">
+    <rect x="126" y="42" width="68" height="86" rx="16" fill="#6d28d9" opacity=".55"/>
+    <rect x="126" y="196" width="68" height="82" rx="16" fill="#6d28d9" opacity=".55"/>
+    <rect x="100" y="94" width="120" height="136" rx="34" fill="#0f172a"/>
+    <rect x="112" y="106" width="96" height="112" rx="24" fill="url(#screen)"/>
+    <circle cx="160" cy="162" r="28" fill="none" stroke="#fff" stroke-width="5" opacity=".92"/>
+    <path d="M160 146v16l10 7" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <rect x="220" y="140" width="8" height="24" rx="4" fill="#334155"/>
+  </g>
+</svg>

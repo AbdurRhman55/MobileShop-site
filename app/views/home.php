@@ -94,4 +94,6 @@ if ($rendered === []) {
     }
 }
 
-echo implode("\n", $rendered);
+// All sections share a flex column wrapper so the trust strip can be moved
+// to the very end of the page on mobile without duplicating its markup.
+echo '<div class="home-sections">' . "\n" . implode("\n", $rendered) . "\n</div>";

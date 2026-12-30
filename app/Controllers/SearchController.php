@@ -84,13 +84,13 @@ final class SearchController extends BaseController {
         $results = [];
 
         if ( mb_strlen( $term ) >= 2 ) {
-            foreach ( Product::search( $term, 8 ) as $p ) {
+            foreach ( Product::search( $term, 6 ) as $p ) {
                 $results[] = [
                     'id'         => ( int ) $p[ 'id' ],
                     'slug'       => ( string ) $p[ 'slug' ],
                     'name'       => ( string ) $p[ 'name' ],
                     'price'      => Product::effectivePrice( $p ),
-                    'main_image' => ( string ) $p[ 'main_image' ],
+                    'main_image' => image_url( ( string ) $p[ 'main_image' ], 'img/placeholder.svg' ),
                 ];
             }
             $like = '%' . $term . '%';

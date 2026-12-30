@@ -29,7 +29,7 @@ $bgColors = [
     'secure'  => 'bg-indigo-50 text-indigo-600',
 ];
 ?>
-<section aria-label="Why shop with us" class="bg-white border-y border-line reveal" data-reveal>
+<section aria-label="Why shop with us" class="home-trust bg-white border-y border-line reveal" data-reveal>
     <div class="shell py-8">
         <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 md:gap-6 stagger" data-stagger>
             <?php foreach ($trust as $t): $key = strtolower(trim((string)$t['icon'])); ?>

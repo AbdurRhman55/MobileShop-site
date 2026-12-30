@@ -81,7 +81,18 @@ final class Homepage {
                             SELECT ch.id FROM categories ch WHERE ch.parent_id = c.id
                             UNION ALL
                             SELECT g.id FROM categories g JOIN categories ch ON g.parent_id = ch.id WHERE ch.parent_id = c.id
-                        )) AS product_count
+                        )) AS product_count,
+                    (SELECT p.main_image FROM products p
+                      WHERE p.status = 'active' AND p.stock > 0
+                        AND p.main_image IS NOT NULL AND p.main_image <> ''
+                        AND p.category_id IN (
+                            SELECT cc.id FROM categories cc WHERE cc.id = c.id
+                            UNION ALL
+                            SELECT ch.id FROM categories ch WHERE ch.parent_id = c.id
+                            UNION ALL
+                            SELECT g.id FROM categories g JOIN categories ch ON g.parent_id = ch.id WHERE ch.parent_id = c.id
+                        )
+                      ORDER BY p.featured DESC, p.id DESC LIMIT 1) AS sample_image
              FROM categories c
              WHERE c.status = 'active' AND c.is_active = 1
                AND c.parent_id IS NOT NULL AND c.parent_id > 0

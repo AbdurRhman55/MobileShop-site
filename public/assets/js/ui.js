@@ -276,29 +276,39 @@
         fetch('/search/suggest?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
             .then(function (r) { return r.json(); })
             .then(function (data) {
+                // Ignore responses for an older query while the user kept typing.
+                if (input.value.trim() !== q) return;
                 var items = (data && data.results) || [];
-                if (items.length === 0) { panel.classList.add('hidden'); input.setAttribute('aria-expanded', 'false'); return; }
+                if (items.length === 0) {
+                    panel.classList.add('hidden');
+                    input.setAttribute('aria-expanded', 'false');
+                    return;
+                }
                 panel.innerHTML = '';
-                items.slice(0, 6).forEach(function (p) {
+                items.slice(0, 8).forEach(function (p) {
                     var a = document.createElement('a');
                     a.href = p.url || ('/product/' + encodeURIComponent(p.slug));
                     a.className = 'flex items-center gap-3 px-3 py-2.5 hover:bg-surface-sunken transition-colors';
                     a.setAttribute('role', 'option');
                     var meta = document.createElement('span');
-                    meta.className = 'min-w-0';
+                    meta.className = 'min-w-0 flex-1';
                     meta.innerHTML = '<span class="block truncate text-sm font-semibold text-ink"></span><span class="block text-[11px] font-bold uppercase tracking-wide text-ink-muted"></span>';
                     meta.children[0].textContent = p.name;
                     if (p.type === 'category' || p.type === 'brand') {
-                        meta.children[1].textContent = p.type;
-                        a.classList.add('px-4');
+                        meta.children[1].textContent = p.type === 'category' ? 'Category' : 'Brand';
+                        var badge = document.createElement('span');
+                        badge.className = 'grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-surface-sunken text-[11px] font-extrabold uppercase text-ink-muted';
+                        badge.textContent = p.type === 'category' ? 'C' : 'B';
+                        a.appendChild(badge);
                     } else {
                         var img = document.createElement('img');
                         img.src = p.main_image || '/img/placeholder.svg';
                         img.alt = '';
                         img.width = 40; img.height = 40;
                         img.loading = 'lazy';
+                        img.onerror = function () { this.onerror = null; this.src = '/img/placeholder.svg'; };
                         img.className = 'h-10 w-10 rounded-lg object-cover bg-surface-sunken shrink-0';
-                        meta.children[1].textContent = 'Rs ' + Number(p.price).toLocaleString();
+                        meta.children[1].textContent = 'Rs ' + Number(p.price || 0).toLocaleString();
                         a.appendChild(img);
                     }
                     a.appendChild(meta);
@@ -1365,6 +1375,153 @@
         });
     }
 
+    /* ------------------------------------------- category marquee -- */
+
+    /**
+     * Seamless auto-scrolling category strip.
+     *
+     * Clones the original card set so the loop never shows a gap, advances
+     * scrollLeft with requestAnimationFrame, wraps around at the loop width,
+     * pauses on hover/focus (and when off-screen), and supports mouse drag
+     * in addition to native touch/trackpad horizontal scrolling. Reduced
+     * motion users get a static, manually scrollable strip.
+     */
+    function initCategoryMarquee() {
+        $$('[data-cat-marquee]').forEach(function (wrap) {
+            var track = wrap.querySelector('[data-cat-track]');
+            if (!track) return;
+            var originals = Array.prototype.slice.call(track.children);
+            if (!originals.length) return;
+
+            var origCount = originals.length;
+            var paused = false;
+            var dragging = false;
+            var inView = true;
+            var lastTs = 0;
+            var moved = false;
+            var startX = 0;
+            var startLeft = 0;
+            var pointerId = null;
+            var suppressClick = false;
+            var rafId = null;
+
+            function appendSet() {
+                originals.forEach(function (node) {
+                    var clone = node.cloneNode(true);
+                    clone.setAttribute('aria-hidden', 'true');
+                    var link = clone.querySelector('a');
+                    if (link) link.setAttribute('tabindex', '-1');
+                    var img = clone.querySelector('img');
+                    if (img) { img.alt = ''; img.loading = 'lazy'; }
+                    track.appendChild(clone);
+                });
+            }
+
+            // Duplicate enough sets to cover the viewport plus one full loop.
+            appendSet();
+            var guard = 0;
+            while (wrap.clientWidth > 0 && track.scrollWidth < wrap.clientWidth * 2 && guard < 5) {
+                appendSet();
+                guard++;
+            }
+
+            function loopWidth() {
+                if (track.children.length <= origCount) return 0;
+                return track.children[origCount].offsetLeft - track.children[0].offsetLeft;
+            }
+
+            function normalize() {
+                var lw = loopWidth();
+                if (lw <= 0) return;
+                var sl = wrap.scrollLeft;
+                if (sl >= lw) wrap.scrollLeft = sl % lw;
+                else if (sl < 0) wrap.scrollLeft = lw + (sl % lw);
+            }
+
+            function tick(ts) {
+                rafId = requestAnimationFrame(tick);
+                if (reduced || document.hidden || !inView) { lastTs = ts; return; }
+                var dt = lastTs ? Math.min(50, ts - lastTs) : 16;
+                lastTs = ts;
+                if (paused || dragging) return;
+                var lw = loopWidth();
+                if (lw <= 0) return;
+                var next = wrap.scrollLeft + 0.55 * (dt / 16.67);
+                if (next >= lw) next -= lw;
+                wrap.scrollLeft = next;
+            }
+
+            if (!reduced) {
+                if ('IntersectionObserver' in window) {
+                    var io = new IntersectionObserver(function (entries) {
+                        entries.forEach(function (entry) { inView = entry.isIntersecting; });
+                    }, { threshold: 0.01 });
+                    io.observe(wrap);
+                }
+                rafId = requestAnimationFrame(tick);
+            }
+
+            wrap.addEventListener('mouseenter', function () { paused = true; });
+            wrap.addEventListener('mouseleave', function () { paused = false; });
+            wrap.addEventListener('focusin', function () { paused = true; });
+            wrap.addEventListener('focusout', function () { paused = false; });
+            wrap.addEventListener('scroll', normalize, { passive: true });
+            window.addEventListener('resize', normalize);
+
+            // Mouse drag. Touch and trackpads use native horizontal scrolling.
+            wrap.addEventListener('pointerdown', function (e) {
+                if (e.pointerType !== 'mouse' || e.button !== 0) return;
+                dragging = true;
+                moved = false;
+                startX = e.clientX;
+                startLeft = wrap.scrollLeft;
+                pointerId = e.pointerId;
+                try { wrap.setPointerCapture(pointerId); } catch (err) { /* noop */ }
+            });
+            wrap.addEventListener('pointermove', function (e) {
+                if (!dragging || e.pointerId !== pointerId) return;
+                var dx = e.clientX - startX;
+                if (Math.abs(dx) > 4) {
+                    moved = true;
+                    wrap.classList.add('is-dragging');
+                }
+                if (moved) {
+                    var lw = loopWidth();
+                    var nextLeft = startLeft - dx;
+                    if (lw > 0) {
+                        if (nextLeft < 0) nextLeft = lw + (nextLeft % lw);
+                        else if (nextLeft >= lw) nextLeft = nextLeft % lw;
+                    }
+                    wrap.scrollLeft = nextLeft;
+                }
+            });
+            function endDrag(e) {
+                if (!dragging) return;
+                dragging = false;
+                wrap.classList.remove('is-dragging');
+                if (e && e.pointerId === pointerId) {
+                    try { wrap.releasePointerCapture(pointerId); } catch (err) { /* noop */ }
+                }
+                pointerId = null;
+                if (moved) {
+                    suppressClick = true;
+                    setTimeout(function () { suppressClick = false; }, 0);
+                }
+                normalize();
+            }
+            wrap.addEventListener('pointerup', endDrag);
+            wrap.addEventListener('pointercancel', endDrag);
+            wrap.addEventListener('click', function (e) {
+                if (suppressClick) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    suppressClick = false;
+                }
+            }, true);
+            wrap.addEventListener('dragstart', function (e) { e.preventDefault(); });
+        });
+    }
+
     /* ----------------------------------------------------- scroll reveal -- */
 
     function initScrollReveal() {
@@ -1452,6 +1609,7 @@
         initSearch();
         initCountdowns();
         initCarousels();
+        initCategoryMarquee();
         initHeroSlider();
         initScrollReveal();
         initNewsletter();

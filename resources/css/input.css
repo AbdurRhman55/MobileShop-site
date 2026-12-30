@@ -1880,3 +1880,145 @@
     font-size: 0.75rem;
   }
 }
+
+/* =========================================================================
+   Homepage layout helpers
+   ========================================================================= */
+.home-sections {
+  display: flex;
+  flex-direction: column;
+}
+/* On phones the trust strip (warranty / returns / delivery …) is moved to
+   the very end of the homepage, after every other section. Desktop keeps it
+   in its configured homepage order beneath the hero. */
+@media (max-width: 47.99rem) {
+  .home-sections > .home-trust {
+    order: 100;
+    margin-top: 0.25rem;
+  }
+}
+
+/* =========================================================================
+   Shop-by-category auto-scrolling marquee
+   ========================================================================= */
+.cat-marquee {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  cursor: grab;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0.35rem 0.15rem 0.85rem;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 2.5%, #000 97.5%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 2.5%, #000 97.5%, transparent 100%);
+}
+.cat-marquee::-webkit-scrollbar { display: none; }
+.cat-marquee:focus-visible {
+  outline: 2px solid var(--color-electric-500);
+  outline-offset: 2px;
+  border-radius: 0.9rem;
+}
+.cat-marquee.is-dragging { cursor: grabbing; }
+.cat-marquee.is-dragging .cat-card { pointer-events: none; }
+
+.cat-marquee-track {
+  display: flex;
+  align-items: stretch;
+  gap: 0.6rem;
+  width: max-content;
+  padding-inline: 0.1rem;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cat-slide {
+  flex: 0 0 auto;
+  width: 7.35rem;
+}
+
+.cat-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 0.9rem;
+  background: #fff;
+  color: inherit;
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+  transition: transform 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+              box-shadow 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+              border-color 0.28s ease;
+}
+.cat-card:hover,
+.cat-card:focus-visible {
+  transform: translateY(-4px);
+  border-color: #c7d2fe;
+  box-shadow: 0 16px 30px -20px rgb(30 64 175 / 0.5);
+}
+
+.cat-card-media {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: var(--color-surface-sunken);
+}
+.cat-card-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  transition: transform 0.55s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+.cat-card:hover .cat-card-img { transform: scale(1.07); }
+
+.cat-card-info {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.5rem 0.55rem 0.6rem;
+  min-width: 0;
+}
+.cat-card-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--color-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25;
+  transition: color 0.2s ease;
+}
+.cat-card:hover .cat-card-name { color: var(--color-electric-700); }
+.cat-card-count {
+  color: var(--color-ink-muted);
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+@media (min-width: 40rem) {
+  .cat-marquee-track { gap: 0.85rem; }
+  .cat-slide { width: 8.5rem; }
+  .cat-card-info { padding: 0.6rem 0.65rem 0.7rem; }
+  .cat-card-name { font-size: 0.8rem; }
+  .cat-card-count { font-size: 0.7rem; }
+}
+@media (min-width: 64rem) {
+  .cat-slide { width: 9.25rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-card,
+  .cat-card-img { transition: none; }
+  .cat-card:hover { transform: none; }
+  .cat-card:hover .cat-card-img { transform: none; }
+}

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="audio category">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ecfeff"/>
+      <stop offset="1" stop-color="#cffafe"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0891b2"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+    <filter id="shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#0891b2" flood-opacity=".28"/>
+    </filter>
+  </defs>
+  <rect width="320" height="320" fill="url(#bg)"/>
+  <circle cx="272" cy="44" r="96" fill="#fff" opacity=".38"/>
+  <circle cx="36" cy="292" r="82" fill="#fff" opacity=".26"/>
+  
+  <g filter="url(#shadow)">
+    <path d="M80 176v-26c0-44 36-80 80-80s80 36 80 80v26" fill="none" stroke="#0f172a" stroke-width="16" stroke-linecap="round"/>
+    <rect x="60" y="150" width="50" height="88" rx="23" fill="#0f172a"/>
+    <rect x="210" y="150" width="50" height="88" rx="23" fill="#0f172a"/>
+    <rect x="70" y="164" width="30" height="60" rx="15" fill="#0891b2" opacity=".85"/>
+    <rect x="220" y="164" width="30" height="60" rx="15" fill="#0891b2" opacity=".85"/>
+  </g>
+</svg>
