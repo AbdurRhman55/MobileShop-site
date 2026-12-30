@@ -1375,24 +1375,26 @@
         });
     }
 
-    /* ------------------------------------------- category marquee -- */
+    /* --------------------------------------------- auto marquees -- */
 
     /**
-     * Seamless auto-scrolling category strip.
+     * Seamless auto-scrolling strips (homepage categories + new arrivals).
      *
      * Clones the original card set so the loop never shows a gap, advances
      * scrollLeft with requestAnimationFrame, wraps around at the loop width,
      * pauses on hover/focus (and when off-screen), and supports mouse drag
-     * in addition to native touch/trackpad horizontal scrolling. Reduced
-     * motion users get a static, manually scrollable strip.
+     * in addition to native touch/trackpad horizontal scrolling. Wrappers
+     * with [data-marquee-reverse] travel the opposite direction (cards move
+     * left → right). Reduced motion users get a static, scrollable strip.
      */
     function initCategoryMarquee() {
-        $$('[data-cat-marquee]').forEach(function (wrap) {
-            var track = wrap.querySelector('[data-cat-track]');
+        $$('[data-cat-marquee], [data-product-marquee]').forEach(function (wrap) {
+            var track = wrap.querySelector('[data-marquee-track], [data-cat-track]');
             if (!track) return;
             var originals = Array.prototype.slice.call(track.children);
             if (!originals.length) return;
 
+            var reverse = wrap.hasAttribute('data-marquee-reverse');
             var origCount = originals.length;
             var paused = false;
             var dragging = false;
@@ -1409,25 +1411,27 @@
                 originals.forEach(function (node) {
                     var clone = node.cloneNode(true);
                     clone.setAttribute('aria-hidden', 'true');
-                    var link = clone.querySelector('a');
-                    if (link) link.setAttribute('tabindex', '-1');
+                    clone.querySelectorAll('a, button').forEach(function (el) {
+                        el.setAttribute('tabindex', '-1');
+                    });
                     var img = clone.querySelector('img');
                     if (img) { img.alt = ''; img.loading = 'lazy'; }
                     track.appendChild(clone);
                 });
             }
 
-            // Duplicate enough sets to cover the viewport plus one full loop.
-            appendSet();
-            var guard = 0;
-            while (wrap.clientWidth > 0 && track.scrollWidth < wrap.clientWidth * 2 && guard < 5) {
-                appendSet();
-                guard++;
-            }
-
             function loopWidth() {
                 if (track.children.length <= origCount) return 0;
                 return track.children[origCount].offsetLeft - track.children[0].offsetLeft;
+            }
+
+            // Duplicate enough sets to cover the viewport plus one full loop
+            // in both scroll directions.
+            appendSet();
+            var guard = 0;
+            while (wrap.clientWidth > 0 && track.scrollWidth < wrap.clientWidth + loopWidth() + 8 && guard < 5) {
+                appendSet();
+                guard++;
             }
 
             function normalize() {
@@ -1438,6 +1442,13 @@
                 else if (sl < 0) wrap.scrollLeft = lw + (sl % lw);
             }
 
+            // Reverse loops start at the cloned set so decrementing scrollLeft
+            // travels seamlessly to the left edge of the originals.
+            if (reverse) {
+                var startLoop = loopWidth();
+                if (startLoop > 0) wrap.scrollLeft = startLoop;
+            }
+
             function tick(ts) {
                 rafId = requestAnimationFrame(tick);
                 if (reduced || document.hidden || !inView) { lastTs = ts; return; }
@@ -1446,8 +1457,10 @@
                 if (paused || dragging) return;
                 var lw = loopWidth();
                 if (lw <= 0) return;
-                var next = wrap.scrollLeft + 0.55 * (dt / 16.67);
+                var step = 0.55 * (dt / 16.67);
+                var next = wrap.scrollLeft + (reverse ? -step : step);
                 if (next >= lw) next -= lw;
+                else if (next < 0) next += lw;
                 wrap.scrollLeft = next;
             }
 

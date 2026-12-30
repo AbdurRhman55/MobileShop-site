@@ -82,7 +82,7 @@ $viewAllUrl = '/category/smartphones';
 ] ) ?>
 
 <div class="cat-marquee" data-cat-marquee tabindex="0" role="region" aria-label="Browse categories">
-    <div class="cat-marquee-track" data-cat-track>
+    <div class="cat-marquee-track" data-cat-track data-marquee-track>
         <?php foreach ( $categories as $c ):
             $name    = ( string ) ( $c['name'] ?? '' );
             $slug    = ( string ) ( $c['slug'] ?? '' );

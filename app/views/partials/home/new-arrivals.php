@@ -21,6 +21,7 @@ $viewAllUrl = null;
         'sectionCfg' => $sectionCfg, 'viewAllUrl' => $viewAllUrl,
     ]) ?>
     <?= \App\Core\View::partial('partials/product-row', [
-        'products' => $latest, 'ctx' => 'new-arrivals', 'carousel' => true,
+        'products' => $latest, 'ctx' => 'new-arrivals',
+        'carousel' => false, 'marquee' => true, 'marqueeReverse' => true,
     ]) ?>
 </section>

@@ -2097,3 +2097,60 @@
   .pc-add.btn svg { width: 0.8rem; height: 0.8rem; }
   .product-card-actions .product-card-cart-label { display: inline; }
 }
+
+/* =========================================================================
+   Homepage product marquee (New Arrivals — cards travel left → right)
+   ========================================================================= */
+.product-marquee {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  cursor: grab;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0.4rem 0.15rem 1rem;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 1.5%, #000 98.5%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 1.5%, #000 98.5%, transparent 100%);
+}
+.product-marquee::-webkit-scrollbar { display: none; }
+.product-marquee:focus-visible {
+  outline: 2px solid var(--color-electric-500);
+  outline-offset: 2px;
+  border-radius: 0.9rem;
+}
+.product-marquee.is-dragging { cursor: grabbing; }
+.product-marquee.is-dragging .pc-card { pointer-events: none; }
+
+.product-marquee-track {
+  display: flex;
+  align-items: stretch;
+  gap: 0.6rem;
+  width: max-content;
+  padding-inline: 0.1rem;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.product-marquee-slide {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  width: 9.05rem;
+}
+.product-marquee-slide > [data-product-card] { height: 100%; }
+
+@media (min-width: 40rem) {
+  .product-marquee-track { gap: 1rem; }
+  .product-marquee-slide { width: 13.5rem; }
+}
+@media (min-width: 48rem) {
+  .product-marquee-slide { width: 13rem; }
+}
+@media (min-width: 64rem) {
+  .product-marquee-track { gap: 1.25rem; }
+  .product-marquee-slide { width: 14.5rem; }
+}
+@media (min-width: 80rem) {
+  .product-marquee-slide { width: 16.5rem; }
+}
