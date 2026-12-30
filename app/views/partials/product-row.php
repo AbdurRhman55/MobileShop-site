@@ -15,10 +15,10 @@ if ($products === []) { return; }
 ?>
 <div class="relative" data-carousel>
     <ul class="<?= $carousel
-        ? 'flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 no-scrollbar [-ms-overflow-style:none] [scrollbar-width:none] md:grid md:grid-cols-4 md:overflow-visible md:pb-0'
+        ? 'flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 no-scrollbar [-ms-overflow-style:none] [scrollbar-width:none] sm:gap-4 md:grid md:grid-cols-4 md:overflow-visible md:pb-0'
         : 'product-grid' ?>">
         <?php foreach ($products as $p): ?>
-        <li class="<?= $carousel ? 'w-[62%] shrink-0 snap-start sm:w-[42%] md:w-auto h-full flex flex-col' : 'h-full flex flex-col' ?>">
+        <li class="<?= $carousel ? 'w-[45%] shrink-0 snap-start sm:w-[32%] md:w-auto h-full flex flex-col' : 'h-full flex flex-col' ?>">
             <?= \App\Core\View::partial('partials/product-card', ['p' => $p, 'ctx' => $ctx]) ?>
         </li>
         <?php endforeach; ?>

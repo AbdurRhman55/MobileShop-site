@@ -17,13 +17,13 @@ $sizeClass= $sizeClass ?? 'h-4 w-4';
 
 if ($count <= 0 || $rating <= 0) {
     // No genuine reviews → say so plainly rather than showing 0 stars.
-    echo '<span class="inline-flex items-center gap-1 text-[12px] text-ink-muted">'
+    echo '<span class="stars-empty inline-flex items-center gap-1 text-[12px] text-ink-muted">'
        . '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="' . e($sizeClass) . ' opacity-50"><path d="m12 3 2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.8 6.7 19.6l1.1-6L3.4 9.4l6-.8L12 3Z"/></svg>'
        . '<span>No reviews yet</span></span>';
     return;
 }
 ?>
-<span class="inline-flex items-center gap-1.5">
+<span class="stars-live inline-flex items-center gap-1.5">
     <span class="stars inline-flex" role="img" aria-label="Rated <?= number_format($rating, 1) ?> out of 5">
         <?php for ($i = 1; $i <= 5; $i++): ?>
         <?php
