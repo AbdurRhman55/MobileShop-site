@@ -47,6 +47,7 @@ const pub = path.join(root, 'public');
 copy('public/.htaccess', '.htaccess');
 copy('public/assets', 'assets');
 copy('public/img', 'img');
+copy('public/video', 'video');
 
 // Never bundle runtime uploads (payment screenshots are private and live-only).
 // public/uploads is intentionally skipped; the remote uploads/payments folder

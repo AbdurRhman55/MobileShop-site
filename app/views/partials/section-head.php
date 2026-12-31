@@ -13,7 +13,7 @@ $subtitle = trim((string)($sectionCfg[$key]['subtitle'] ?? ''));
 $viewAllUrl   = $viewAllUrl ?? null;
 $viewAllLabel = $viewAllLabel ?? 'View all';
 ?>
-<div class="mb-6 flex items-end justify-between gap-4">
+<div class="section-head mb-6 flex items-end justify-between gap-4">
     <div>
         <h2 id="<?= e($key) ?>-heading" class="section-title text-ink"><?= e($title) ?></h2>
         <?php if ($subtitle !== ''): ?>

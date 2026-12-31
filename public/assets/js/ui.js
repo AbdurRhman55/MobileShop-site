@@ -1566,6 +1566,43 @@
         });
     }
 
+    /* ---------------------------------------------------------- hero video -- */
+
+    function initHeroVideo() {
+        var video = document.querySelector('[data-hero-video-media]');
+        if (!video) return;
+
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+        if (reduce.matches) {
+            video.removeAttribute('autoplay');
+            try { video.pause(); } catch (e) {}
+            return;
+        }
+
+        function play() {
+            if (reduce.matches) return;
+            var p = video.play();
+            if (p && typeof p.catch === 'function') p.catch(function () {});
+        }
+
+        if ('IntersectionObserver' in window) {
+            var io = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    if (entry.isIntersecting) play();
+                    else { try { video.pause(); } catch (e) {} }
+                });
+            }, { threshold: 0.12 });
+            io.observe(video);
+        } else {
+            play();
+        }
+
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) { try { video.pause(); } catch (e) {} }
+            else play();
+        });
+    }
+
     /* ------------------------------------------------------------- init -- */
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -1579,6 +1616,7 @@
         initCountdowns();
         initCarousels();
         initCategoryMarquee();
+        initHeroVideo();
         initScrollReveal();
         initNewsletter();
         initGallery();
