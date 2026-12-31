@@ -1566,50 +1566,6 @@
         });
     }
 
-    /* -------------------------------------------------------- hero slider -- */
-
-    function initHeroSlider() {
-        var sliders = $$('[data-hero-slider]');
-        sliders.forEach(function (wrap) {
-            var slides = $$('[data-hero-slide]', wrap);
-            if (slides.length <= 1) return;
-            var dots = $$('[data-hero-dot]', wrap);
-            var prev = wrap.querySelector('[data-hero-prev]');
-            var next = wrap.querySelector('[data-hero-next]');
-            var idx = 0;
-            var timer = null;
-
-            function go(i) {
-                idx = (i + slides.length) % slides.length;
-                slides.forEach(function (s, j) {
-                    s.classList.toggle('is-active', j === idx);
-                });
-                dots.forEach(function (d, j) {
-                    d.classList.toggle('is-active', j === idx);
-                    d.setAttribute('aria-selected', j === idx ? 'true' : 'false');
-                });
-            }
-            function start() {
-                if (reduced) return;
-                stop();
-                timer = setInterval(function () { go(idx + 1); }, 5500);
-            }
-            function stop() {
-                if (timer) { clearInterval(timer); timer = null; }
-            }
-            if (prev) prev.addEventListener('click', function () { go(idx - 1); start(); });
-            if (next) next.addEventListener('click', function () { go(idx + 1); start(); });
-            dots.forEach(function (d, i) {
-                d.addEventListener('click', function () { go(i); start(); });
-            });
-            wrap.addEventListener('mouseenter', stop);
-            wrap.addEventListener('mouseleave', start);
-            wrap.addEventListener('focusin', stop);
-            wrap.addEventListener('focusout', start);
-            start();
-        });
-    }
-
     /* ------------------------------------------------------------- init -- */
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -1623,7 +1579,6 @@
         initCountdowns();
         initCarousels();
         initCategoryMarquee();
-        initHeroSlider();
         initScrollReveal();
         initNewsletter();
         initGallery();
