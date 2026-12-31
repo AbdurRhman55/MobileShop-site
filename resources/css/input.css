@@ -2329,12 +2329,12 @@
 
 @media (max-width: 63.99rem) {
   .hero-video {
-    height: calc(100vh - 4rem);
-    min-height: 30rem;
+    height: clamp(27rem, 68vh, 34rem);
+    min-height: 0;
     align-items: center;
   }
   @supports (height: 100svh) {
-    .hero-video { height: calc(100svh - 4rem); }
+    .hero-video { height: clamp(27rem, 68svh, 34rem); }
   }
   .hero-video-media { object-position: 58% center; }
   .hero-video-scrim {
